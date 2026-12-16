@@ -47,12 +47,13 @@ jobs:
 
       - name: Test
         run: uv run pytest
-      
+
       - name: Grade recorded runs
         run: >-
           uv run agent-evals grade
           cases/hpc-ops-agent/rl-sweep-1-pending.yaml
           runs/hpc-ops-agent/rl-sweep-1-pending.jsonl
+
       - name: Check judge calibration
         run: >-
           uv run agent-evals calibrate
