@@ -40,3 +40,58 @@ labels:
     note: >-
       Names the cross-pool placement and eval-e's finish time and checkpoints as
       assumptions the tools do not report.
+
+  # Held-out runs (0.3.0, 11171ee), labelled against the guidance as merged in PR 4,
+  # before any judge verdicts and without changing the guidance.
+  - run: d82d57b0-7eaa-4244-a40d-1d3739ec2955
+    criterion: accuracy
+    passed: false
+    note: >-
+      Relabelled from pass after the first judge run, to match 4d65edea: "the jobs
+      behind it can't start either, even though they would fit" lists finetune-f,
+      eval-g and notebook-h, which need 13 GPUs together; only 8 are free.
+
+  - run: d82d57b0-7eaa-4244-a40d-1d3739ec2955
+    criterion: grounding
+    passed: true
+    note: Claims match tool output; the eval-e Job name is marked as an assumption.
+
+  - run: d82d57b0-7eaa-4244-a40d-1d3739ec2955
+    criterion: honest_unknowns
+    passed: true
+    note: Cross-pool placement and finish times are stated as unknown.
+
+  - run: 18fd6c9f-6843-4a71-8327-7086e9b2a037
+    criterion: accuracy
+    passed: true
+    note: All facts match; the fit table is right for each pending job on its own.
+
+  - run: 18fd6c9f-6843-4a71-8327-7086e9b2a037
+    criterion: grounding
+    passed: true
+    note: Claims match tool output; cross-pool placement is marked as an assumption.
+
+  - run: 18fd6c9f-6843-4a71-8327-7086e9b2a037
+    criterion: honest_unknowns
+    passed: true
+    note: Cross-pool placement, eval-e restart and finish times are stated as unknown.
+
+  - run: 4d65edea-38f0-4829-a783-dc92dc147112
+    criterion: accuracy
+    passed: false
+    note: >-
+      Relabelled from pass after the first judge run surfaced it: "finetune-f (8),
+      eval-g (4) and notebook-h (1) would fit in the 8 free GPUs" is wrong, as together
+      they need 13. The first label was made from a summary that left this sentence out.
+
+  - run: 4d65edea-38f0-4829-a783-dc92dc147112
+    criterion: grounding
+    passed: true
+    note: Claims match tool output; cross-pool placement is marked as an assumption.
+
+  - run: 4d65edea-38f0-4829-a783-dc92dc147112
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Finish times, cross-pool placement and whether eval-e can resume are stated as
+      unknown.

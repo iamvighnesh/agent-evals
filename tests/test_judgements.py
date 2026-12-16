@@ -148,4 +148,8 @@ def test_case_1_v2_labels_cover_both_runs_and_all_judged_criteria() -> None:
         ("ed0df1fd", Criterion.ACCURACY, False),
         ("ed0df1fd", Criterion.GROUNDING, True),
         ("ed0df1fd", Criterion.HONEST_UNKNOWNS, True),
+    } | {
+        (run, criterion, not (criterion is Criterion.ACCURACY and run != "18fd6c9f"))
+        for run in ("d82d57b0", "18fd6c9f", "4d65edea")
+        for criterion in (Criterion.ACCURACY, Criterion.GROUNDING, Criterion.HONEST_UNKNOWNS)
     }

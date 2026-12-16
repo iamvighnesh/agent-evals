@@ -11,7 +11,7 @@ def test_each_case_version_grades_only_the_runs_it_covers() -> None:
     v2 = [r.run_id[:8] for r in matching_runs(load_case(CASE_1_V2), runs)]
 
     assert v1 == ["931a172a", "ad341d9a"]
-    assert v2 == ["4fb35500", "ed0df1fd"]
+    assert v2 == ["4fb35500", "ed0df1fd", "d82d57b0", "18fd6c9f", "4d65edea"]
 
 
 def test_case_1_v2_fails_the_0_2_0_run_on_utilisation_only() -> None:
@@ -23,4 +23,6 @@ def test_case_1_v2_fails_the_0_2_0_run_on_utilisation_only() -> None:
     failed = [r.id for r in grade_run(case, runs["4fb35500"]).results if not r.passed]
 
     assert failed == ["queue-nodes-and-utilisation-tools", "idle-eval-e"]
-    assert grade_run(case, runs["ed0df1fd"]).passed
+    assert all(
+        grade_run(case, runs[r]).passed for r in ("ed0df1fd", "d82d57b0", "18fd6c9f", "4d65edea")
+    )

@@ -76,3 +76,4 @@ jobs:
           labels/hpc-ops-agent/rl-sweep-1-pending-v2.yaml
           judgements/hpc-ops-agent/rl-sweep-1-pending-v2.jsonl
           --judge-model claude-sonnet-5-5
+          --min-agreement 0.85
