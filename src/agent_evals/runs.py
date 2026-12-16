@@ -59,6 +59,10 @@ class Run(_Record):
 
     schema_version: Literal[1] = Field(alias="schemaVersion")
     run_id: str = Field(alias="runId")
+    agent_version: str | None = Field(default=None, alias="agentVersion")
+    agent_commit: str | None = Field(default=None, alias="agentCommit")
+    agent_dirty: bool | None = Field(default=None, alias="agentDirty")
+    prompt_sha256: str | None = Field(default=None, alias="promptSha256")
     settings: RunSettings
     question: str
     outcome: str

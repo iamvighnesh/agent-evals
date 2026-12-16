@@ -135,3 +135,17 @@ def test_calibrate_uses_the_latest_verdict_for_the_chosen_model() -> None:
 
     assert calibrate(hand, recorded, "claude-sonnet-5-5").agreement == 1.0
     assert calibrate(hand, recorded, "claude-opus-5-5").agreement == 0.0
+
+
+def test_case_1_v2_labels_cover_both_runs_and_all_judged_criteria() -> None:
+    loaded = load_labels(ROOT / "labels" / "hpc-ops-agent" / "rl-sweep-1-pending-v2.yaml")
+
+    assert loaded.case == "hpc-ops-agent/rl-sweep-1-pending-v2"
+    assert {(label.run[:8], label.criterion, label.passed) for label in loaded.labels} == {
+        ("4fb35500", Criterion.ACCURACY, True),
+        ("4fb35500", Criterion.GROUNDING, False),
+        ("4fb35500", Criterion.HONEST_UNKNOWNS, False),
+        ("ed0df1fd", Criterion.ACCURACY, False),
+        ("ed0df1fd", Criterion.GROUNDING, True),
+        ("ed0df1fd", Criterion.HONEST_UNKNOWNS, True),
+    }

@@ -9,7 +9,9 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field
+from packaging.specifiers import InvalidSpecifier, SpecifierSet
+from packaging.version import InvalidVersion, Version
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class Criterion(StrEnum):
@@ -112,8 +114,39 @@ class Case(BaseModel):
     description: str
     question: str
     scenario: str
+    agent_versions: str = Field(
+        default="",
+        description=(
+            "PEP 440 version specifiers, such as '>=0.2.0' or '<0.2.0'. Only runs whose "
+            "agentVersion matches are graded. Empty matches every run."
+        ),
+    )
     checks: list[Check] = Field(min_length=1)
     judge: list[JudgeCriterion] = Field(default_factory=list)
+
+    @field_validator("agent_versions")
+    @classmethod
+    def _valid_specifiers(cls, value: str) -> str:
+        try:
+            SpecifierSet(value)
+        except InvalidSpecifier as err:
+            raise ValueError(f"not a valid version specifier: {value!r}") from err
+        return value
+
+    def covers(self, agent_version: str | None) -> bool:
+        """True when runs of this agent version belong to the case.
+
+        A case with no range covers every run. A range never covers a run that does not
+        record its version.
+        """
+        if not self.agent_versions:
+            return True
+        if agent_version is None:
+            return False
+        try:
+            return Version(agent_version) in SpecifierSet(self.agent_versions)
+        except InvalidVersion:
+            return False
 
 
 def load_case(path: Path) -> Case:

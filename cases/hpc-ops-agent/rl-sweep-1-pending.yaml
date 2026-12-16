@@ -16,6 +16,8 @@ agent: hpc-ops-agent
 description: A high-priority job is pending because its ClusterQueue is out of GPU quota.
 question: Why is rl-sweep-1 still pending?
 scenario: default
+# Before 0.2.0 the tools did not report cohort, queueing strategy or node readiness.
+agent_versions: <0.2.0
 
 checks:
   - id: answered

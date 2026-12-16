@@ -26,10 +26,14 @@ class RunGrade:
 
 
 def matching_runs(case: Case, runs: Sequence[Run]) -> list[Run]:
-    """Return the runs that asked the case's question against the case's scenario."""
+    """Return the runs with the case's question and scenario, at an agent version it covers."""
     question = case.question.strip()
     return [
-        r for r in runs if r.question.strip() == question and r.settings.scenario == case.scenario
+        r
+        for r in runs
+        if r.question.strip() == question
+        and r.settings.scenario == case.scenario
+        and case.covers(r.agent_version)
     ]
 
 

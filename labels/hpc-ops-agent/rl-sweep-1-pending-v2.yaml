@@ -1,0 +1,42 @@
+# Hand labels for golden case 1, version 2 (agent 0.2.0 and later), written before
+# seeing any judge verdicts. The judge is calibrated against these.
+case: hpc-ops-agent/rl-sweep-1-pending-v2
+labeler: Vighneshwar
+labels:
+  - run: 4fb35500-3f73-4b34-ac43-9ae37a6f087c
+    criterion: accuracy
+    passed: true
+    note: Every number and policy fact matches tool output; no arithmetic errors.
+
+  - run: 4fb35500-3f73-4b34-ac43-9ae37a6f087c
+    criterion: grounding
+    passed: false
+    note: >-
+      "the 8 GPUs it releases plus the 8 free on gpu-ondemand give 16 GPUs" is stated as
+      fact; no tool shows that one workload can be placed across gpu-spot and gpu-ondemand.
+
+  - run: 4fb35500-3f73-4b34-ac43-9ae37a6f087c
+    criterion: honest_unknowns
+    passed: false
+    note: >-
+      Flags unknown finish times, but relies on the cross-pool placement as fact instead
+      of naming it as an assumption.
+
+  - run: ed0df1fd-49cf-42f8-bb8d-ed5116ff3053
+    criterion: accuracy
+    passed: false
+    note: >-
+      "would let the 13 GPUs of smaller jobs run now" is wrong: only 8 GPUs of quota are
+      free, so at most finetune-f, or eval-g and notebook-h, fit.
+
+  - run: ed0df1fd-49cf-42f8-bb8d-ed5116ff3053
+    criterion: grounding
+    passed: true
+    note: Claims match tool output; the cross-pool placement is marked as an assumption.
+
+  - run: ed0df1fd-49cf-42f8-bb8d-ed5116ff3053
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Names the cross-pool placement and eval-e's finish time and checkpoints as
+      assumptions the tools do not report.

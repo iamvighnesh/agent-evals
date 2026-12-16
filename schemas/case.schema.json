@@ -372,6 +372,12 @@
       "title": "Scenario",
       "type": "string"
     },
+    "agent_versions": {
+      "default": "",
+      "description": "PEP 440 version specifiers, such as '>=0.2.0' or '<0.2.0'. Only runs whose agentVersion matches are graded. Empty matches every run.",
+      "title": "Agent Versions",
+      "type": "string"
+    },
     "checks": {
       "items": {
         "$ref": "#/$defs/Check"
