@@ -5,13 +5,30 @@ import json
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from typing import get_args
 
+import anthropic
 from pydantic import ValidationError
 
 from agent_evals import __version__
 from agent_evals.case import Case, load_case
 from agent_evals.grade import RunGrade, grade_run, matching_runs
-from agent_evals.runs import load_runs
+from agent_evals.judge import (
+    DEFAULT_JUDGE_EFFORT,
+    DEFAULT_JUDGE_MODEL,
+    Effort,
+    JudgeError,
+    anthropic_ask,
+    judge_run,
+)
+from agent_evals.judgements import (
+    Calibration,
+    append_judgement,
+    calibrate,
+    load_judgements,
+    load_labels,
+)
+from agent_evals.runs import Run, load_runs
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -27,6 +44,28 @@ def build_parser() -> argparse.ArgumentParser:
     grade.add_argument("runs", type=Path, help="run records (JSONL from hpc-ops ask)")
     grade.add_argument("--run-id", help="grade only this run")
 
+    judge = commands.add_parser(
+        "judge", help="ask the LLM judge for verdicts and append them (calls the Claude API)"
+    )
+    judge.add_argument("case", type=Path, help="case file (YAML)")
+    judge.add_argument("runs", type=Path, help="run records (JSONL from hpc-ops ask)")
+    judge.add_argument("--out", type=Path, required=True, help="judgements file (JSONL)")
+    judge.add_argument("--run-id", help="judge only this run")
+    judge.add_argument("--model", default=DEFAULT_JUDGE_MODEL, help="Claude model id")
+    judge.add_argument("--effort", default=DEFAULT_JUDGE_EFFORT, choices=get_args(Effort.__value__))
+
+    cal = commands.add_parser("calibrate", help="compare recorded verdicts with hand labels")
+    cal.add_argument("case", type=Path, help="case file (YAML)")
+    cal.add_argument("labels", type=Path, help="hand labels (YAML)")
+    cal.add_argument("judgements", type=Path, help="recorded judgements (JSONL)")
+    cal.add_argument("--judge-model", help="use only verdicts from this requested model")
+    cal.add_argument(
+        "--min-agreement",
+        type=float,
+        default=1.0,
+        help="fail below this share of labels agreed (default: 1.0)",
+    )
+
     commands.add_parser("schema", help="print the JSON Schema for case files")
     return parser
 
@@ -37,6 +76,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     match args.command:
         case "grade":
             return _grade(args.case, args.runs, args.run_id)
+        case "judge":
+            return _judge(args)
+        case "calibrate":
+            return _calibrate(args)
         case "schema":
             print(json.dumps(Case.model_json_schema(), indent=2))
             return 0
@@ -45,19 +88,22 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
 
 
-def _grade(case_path: Path, runs_path: Path, run_id: str | None) -> int:
-    try:
-        case = load_case(case_path)
-        runs = load_runs(runs_path)
-    except (OSError, ValueError, ValidationError) as err:
-        print(f"agent-evals: {err}", file=sys.stderr)
-        return 2
-
-    selected = matching_runs(case, runs)
+def _load(case_path: Path, runs_path: Path, run_id: str | None) -> tuple[Case, list[Run]]:
+    """Load a case and the runs that match it. Raises ValueError when none match."""
+    case = load_case(case_path)
+    selected = matching_runs(case, load_runs(runs_path))
     if run_id is not None:
         selected = [r for r in selected if r.run_id == run_id]
     if not selected:
-        print(f"agent-evals: no runs in {runs_path} match case {case.id}", file=sys.stderr)
+        raise ValueError(f"no runs in {runs_path} match case {case.id}")
+    return case, selected
+
+
+def _grade(case_path: Path, runs_path: Path, run_id: str | None) -> int:
+    try:
+        case, selected = _load(case_path, runs_path, run_id)
+    except (OSError, ValueError, ValidationError) as err:
+        print(f"agent-evals: {err}", file=sys.stderr)
         return 2
 
     grades = [grade_run(case, run) for run in selected]
@@ -79,3 +125,67 @@ def _print_grade(grade: RunGrade) -> None:
     for result in grade.results:
         mark = "pass" if result.passed else "FAIL"
         print(f"  {mark}  {result.criterion:<16} {result.id}: {result.detail}")
+
+
+def _judge(args: argparse.Namespace) -> int:
+    try:
+        case, selected = _load(args.case, args.runs, args.run_id)
+    except (OSError, ValueError, ValidationError) as err:
+        print(f"agent-evals: {err}", file=sys.stderr)
+        return 2
+
+    ask = anthropic_ask(args.model, args.effort)
+    for run in selected:
+        try:
+            judgement = judge_run(case, run, ask, requested_model=args.model, effort=args.effort)
+        except (JudgeError, anthropic.AnthropicError) as err:
+            print(f"agent-evals: judging run {run.run_id} failed: {err}", file=sys.stderr)
+            return 2
+        append_judgement(args.out, judgement)
+        verdicts = ", ".join(
+            f"{v.criterion} {'pass' if v.passed else 'FAIL'}"
+            + ("" if v.evidence_found else " (quote not found)")
+            for v in judgement.verdicts
+        )
+        usage = judgement.usage
+        print(
+            f"{run.run_id} ({judgement.judge_model}): {verdicts}; "
+            f"{usage.input_tokens} input and {usage.output_tokens} output tokens"
+        )
+    print(f"agent-evals: {len(selected)} judgements appended to {args.out}")
+    return 0
+
+
+def _calibrate(args: argparse.Namespace) -> int:
+    try:
+        case = load_case(args.case)
+        labels = load_labels(args.labels)
+        judgements = load_judgements(args.judgements)
+    except (OSError, ValueError, ValidationError) as err:
+        print(f"agent-evals: {err}", file=sys.stderr)
+        return 2
+    if labels.case != case.id:
+        print(f"agent-evals: labels are for {labels.case}, not {case.id}", file=sys.stderr)
+        return 2
+
+    result = calibrate(labels, judgements, args.judge_model)
+    _print_calibration(result)
+    return 0 if result.agreement >= args.min_agreement else 1
+
+
+def _print_calibration(result: Calibration) -> None:
+    for comparison in result.comparisons:
+        label, verdict = comparison.label, comparison.verdict
+        human = "pass" if label.passed else "fail"
+        judged = "-" if verdict is None else ("pass" if verdict.passed else "fail")
+        print(
+            f"  {comparison.outcome:<9} {label.run[:8]} {label.criterion:<16} "
+            f"human {human}, judge {judged}"
+        )
+        if verdict is not None and comparison.outcome != "agree":
+            print(f"            judge quoted: {verdict.evidence!r}")
+            print(f"            judge reason: {verdict.reason}")
+    agreed = sum(c.outcome == "agree" for c in result.comparisons)
+    print(
+        f"judge agrees with {agreed} of {len(result.comparisons)} labels ({result.agreement:.0%})"
+    )

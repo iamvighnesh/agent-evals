@@ -93,6 +93,15 @@ type Check = Annotated[
 ]
 
 
+class JudgeCriterion(BaseModel):
+    """A criterion the LLM judge grades, with what passing means for this case."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    criterion: Criterion
+    guidance: str = Field(description="Case-specific facts and rules that decide the verdict.")
+
+
 class Case(BaseModel):
     """One golden case."""
 
@@ -104,13 +113,18 @@ class Case(BaseModel):
     question: str
     scenario: str
     checks: list[Check] = Field(min_length=1)
+    judge: list[JudgeCriterion] = Field(default_factory=list)
 
 
 def load_case(path: Path) -> Case:
-    """Read and validate one case file. Raises ValueError for duplicate check ids."""
+    """Read and validate one case file. Raises ValueError for duplicate ids or criteria."""
     case = Case.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
     ids = [check.id for check in case.checks]
     duplicates = sorted({i for i in ids if ids.count(i) > 1})
     if duplicates:
         raise ValueError(f"{path}: duplicate check ids: {', '.join(duplicates)}")
+    judged = [j.criterion for j in case.judge]
+    repeated = sorted({c for c in judged if judged.count(c) > 1})
+    if repeated:
+        raise ValueError(f"{path}: judge criteria listed twice: {', '.join(repeated)}")
     return case

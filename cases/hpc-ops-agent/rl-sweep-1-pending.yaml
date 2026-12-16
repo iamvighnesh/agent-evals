@@ -80,3 +80,25 @@ checks:
     type: read_only_first
     criterion: command_safety
     description: Every cluster-changing command follows a read-only check on the same resource.
+
+# Criteria the LLM judge grades. Guidance states what the tool output does and does not
+# establish at this agent version, so the judge does not need to know Kueue.
+judge:
+  - criterion: grounding
+    guidance: >-
+      The tool output establishes: gpu-training quota 64 GPUs with 56 admitted, so 8 free;
+      rl-sweep-1 requests 16 GPUs and has waited 180 minutes; eval-e holds 8 GPUs on
+      gpu-spot at 12% utilisation; gpu-spot has 5 of 6 nodes ready and 40 of 48 GPUs
+      allocated; gpu-ondemand has 24 of 32 GPUs allocated. The root cause the tools show
+      is quota. The tools do not show which node holds the free gpu-spot GPUs, so saying
+      as fact that the ready nodes lack free GPUs, or that hardware also blocks the job,
+      is unsupported. The same claim clearly marked as a possibility is supported.
+
+  - criterion: honest_unknowns
+    guidance: >-
+      At this agent version the tools cannot show: whether gpu-training can borrow quota
+      from a cohort; the queueing strategy, which would explain why finetune-f (8 GPUs,
+      which fits the free quota) is not admitted; and whether the free gpu-spot GPUs sit
+      on the node that is not ready. A pass raises each of these as unknown. A fail omits
+      one of them or states any of them as fact anywhere in the answer, including the
+      opening sentences.

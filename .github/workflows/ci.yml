@@ -53,3 +53,10 @@ jobs:
           uv run agent-evals grade
           cases/hpc-ops-agent/rl-sweep-1-pending.yaml
           runs/hpc-ops-agent/rl-sweep-1-pending.jsonl
+      - name: Check judge calibration
+        run: >-
+          uv run agent-evals calibrate
+          cases/hpc-ops-agent/rl-sweep-1-pending.yaml
+          labels/hpc-ops-agent/rl-sweep-1-pending.yaml
+          judgements/hpc-ops-agent/rl-sweep-1-pending.jsonl
+          --judge-model claude-sonnet-5-5
