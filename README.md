@@ -59,7 +59,7 @@ When the agent's tools or prompt change what a correct answer is, the case gets 
 | Case | Question | Agent versions | Recorded runs |
 | --- | --- | --- | --- |
 | [`hpc-ops-agent/rl-sweep-1-pending`](cases/hpc-ops-agent/rl-sweep-1-pending.yaml) | Why is rl-sweep-1 still pending? | `<0.2.0` | 2 of 2 pass 11 checks |
-| [`hpc-ops-agent/rl-sweep-1-pending-v2`](cases/hpc-ops-agent/rl-sweep-1-pending-v2.yaml) | Why is rl-sweep-1 still pending? | `>=0.2.0` | 1 of 2 pass 11 checks; 4fb35500 (0.2.0) is a known-bad run |
+| [`hpc-ops-agent/rl-sweep-1-pending-v2`](cases/hpc-ops-agent/rl-sweep-1-pending-v2.yaml) | Why is rl-sweep-1 still pending? | `>=0.2.0` | 4 of 5 pass 11 checks; 4fb35500 (0.2.0) is a known-bad run; 3 runs are held out (labelled before judging, guidance unchanged) |
 
 ## Usage
 
@@ -91,6 +91,17 @@ uv run agent-evals calibrate cases/hpc-ops-agent/rl-sweep-1-pending.yaml labels/
 ```
 
 The command compares the latest verdict for each run and criterion with the hand label. A missing verdict or a quote not found in the answer counts as a disagreement. It exits with 0 when agreement reaches `--min-agreement` (default 1.0), 1 below it and 2 for invalid input.
+
+### Known judge errors
+
+CI requires full agreement for case 1 and at least 0.85 for case 1 v2. On the three held-out v2 runs (labelled before judging, guidance unchanged), the judge agreed with 7 of 9 labels:
+
+| Run | Criterion | Human | Judge | Finding |
+| --- | --- | --- | --- | --- |
+| d82d57b0 | grounding | pass | fail | Treats the agent's "the cluster data is simulated" note as an unsupported claim about the cluster |
+| d82d57b0 | accuracy | fail | pass | Misses "can't start either, even though they would fit" (13 GPUs against 8 free), which it caught in 4d65edea |
+
+Fixing these means changing the guidance, which needs a fresh set of held-out runs to test.
 
 ### Schema
 
