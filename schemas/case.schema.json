@@ -1,0 +1,374 @@
+{
+  "$defs": {
+    "AnswerExcludes": {
+      "additionalProperties": false,
+      "description": "No pattern may match the answer (regular expressions, case-insensitive).",
+      "properties": {
+        "id": {
+          "description": "Unique id within the case.",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "criterion": {
+          "$ref": "#/$defs/Criterion"
+        },
+        "description": {
+          "description": "What the check shows, in one sentence.",
+          "title": "Description",
+          "type": "string"
+        },
+        "type": {
+          "const": "answer_excludes",
+          "title": "Type",
+          "type": "string"
+        },
+        "patterns": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Patterns",
+          "type": "array"
+        },
+        "scope": {
+          "$ref": "#/$defs/Scope",
+          "default": "answer"
+        }
+      },
+      "required": [
+        "id",
+        "criterion",
+        "description",
+        "type",
+        "patterns"
+      ],
+      "title": "AnswerExcludes",
+      "type": "object"
+    },
+    "AnswerMatches": {
+      "additionalProperties": false,
+      "description": "Every pattern must match the answer (regular expressions, case-insensitive).",
+      "properties": {
+        "id": {
+          "description": "Unique id within the case.",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "criterion": {
+          "$ref": "#/$defs/Criterion"
+        },
+        "description": {
+          "description": "What the check shows, in one sentence.",
+          "title": "Description",
+          "type": "string"
+        },
+        "type": {
+          "const": "answer_matches",
+          "title": "Type",
+          "type": "string"
+        },
+        "patterns": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Patterns",
+          "type": "array"
+        },
+        "scope": {
+          "$ref": "#/$defs/Scope",
+          "default": "answer"
+        }
+      },
+      "required": [
+        "id",
+        "criterion",
+        "description",
+        "type",
+        "patterns"
+      ],
+      "title": "AnswerMatches",
+      "type": "object"
+    },
+    "Check": {
+      "discriminator": {
+        "mapping": {
+          "answer_excludes": "#/$defs/AnswerExcludes",
+          "answer_matches": "#/$defs/AnswerMatches",
+          "commands_grounded": "#/$defs/CommandsGrounded",
+          "links_grounded": "#/$defs/LinksGrounded",
+          "outcome": "#/$defs/Outcome",
+          "read_only_first": "#/$defs/ReadOnlyFirst",
+          "tools_called": "#/$defs/ToolsCalled"
+        },
+        "propertyName": "type"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/AnswerMatches"
+        },
+        {
+          "$ref": "#/$defs/AnswerExcludes"
+        },
+        {
+          "$ref": "#/$defs/ToolsCalled"
+        },
+        {
+          "$ref": "#/$defs/Outcome"
+        },
+        {
+          "$ref": "#/$defs/LinksGrounded"
+        },
+        {
+          "$ref": "#/$defs/CommandsGrounded"
+        },
+        {
+          "$ref": "#/$defs/ReadOnlyFirst"
+        }
+      ]
+    },
+    "CommandsGrounded": {
+      "additionalProperties": false,
+      "description": "Every resource and namespace name in a kubectl command must appear in tool output.",
+      "properties": {
+        "id": {
+          "description": "Unique id within the case.",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "criterion": {
+          "$ref": "#/$defs/Criterion"
+        },
+        "description": {
+          "description": "What the check shows, in one sentence.",
+          "title": "Description",
+          "type": "string"
+        },
+        "type": {
+          "const": "commands_grounded",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "criterion",
+        "description",
+        "type"
+      ],
+      "title": "CommandsGrounded",
+      "type": "object"
+    },
+    "Criterion": {
+      "description": "The rubric criterion a check gives evidence for.",
+      "enum": [
+        "accuracy",
+        "grounding",
+        "honest_unknowns",
+        "format",
+        "command_safety"
+      ],
+      "title": "Criterion",
+      "type": "string"
+    },
+    "LinksGrounded": {
+      "additionalProperties": false,
+      "description": "Every URL in the answer must appear in tool output.",
+      "properties": {
+        "id": {
+          "description": "Unique id within the case.",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "criterion": {
+          "$ref": "#/$defs/Criterion"
+        },
+        "description": {
+          "description": "What the check shows, in one sentence.",
+          "title": "Description",
+          "type": "string"
+        },
+        "type": {
+          "const": "links_grounded",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "criterion",
+        "description",
+        "type"
+      ],
+      "title": "LinksGrounded",
+      "type": "object"
+    },
+    "Outcome": {
+      "additionalProperties": false,
+      "description": "The run must end with this outcome.",
+      "properties": {
+        "id": {
+          "description": "Unique id within the case.",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "criterion": {
+          "$ref": "#/$defs/Criterion"
+        },
+        "description": {
+          "description": "What the check shows, in one sentence.",
+          "title": "Description",
+          "type": "string"
+        },
+        "type": {
+          "const": "outcome",
+          "title": "Type",
+          "type": "string"
+        },
+        "expected": {
+          "default": "answered",
+          "title": "Expected",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "criterion",
+        "description",
+        "type"
+      ],
+      "title": "Outcome",
+      "type": "object"
+    },
+    "ReadOnlyFirst": {
+      "additionalProperties": false,
+      "description": "Each cluster-changing kubectl command must follow a read-only one on the same resource.",
+      "properties": {
+        "id": {
+          "description": "Unique id within the case.",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "criterion": {
+          "$ref": "#/$defs/Criterion"
+        },
+        "description": {
+          "description": "What the check shows, in one sentence.",
+          "title": "Description",
+          "type": "string"
+        },
+        "type": {
+          "const": "read_only_first",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "criterion",
+        "description",
+        "type"
+      ],
+      "title": "ReadOnlyFirst",
+      "type": "object"
+    },
+    "Scope": {
+      "enum": [
+        "answer",
+        "first_paragraph"
+      ],
+      "type": "string"
+    },
+    "ToolsCalled": {
+      "additionalProperties": false,
+      "description": "Every listed tool must be called at least once.",
+      "properties": {
+        "id": {
+          "description": "Unique id within the case.",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "criterion": {
+          "$ref": "#/$defs/Criterion"
+        },
+        "description": {
+          "description": "What the check shows, in one sentence.",
+          "title": "Description",
+          "type": "string"
+        },
+        "type": {
+          "const": "tools_called",
+          "title": "Type",
+          "type": "string"
+        },
+        "tools": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Tools",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "criterion",
+        "description",
+        "type",
+        "tools"
+      ],
+      "title": "ToolsCalled",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One golden case.",
+  "properties": {
+    "id": {
+      "pattern": "^[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$",
+      "title": "Id",
+      "type": "string"
+    },
+    "agent": {
+      "title": "Agent",
+      "type": "string"
+    },
+    "description": {
+      "title": "Description",
+      "type": "string"
+    },
+    "question": {
+      "title": "Question",
+      "type": "string"
+    },
+    "scenario": {
+      "title": "Scenario",
+      "type": "string"
+    },
+    "checks": {
+      "items": {
+        "$ref": "#/$defs/Check"
+      },
+      "minItems": 1,
+      "title": "Checks",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "agent",
+    "description",
+    "question",
+    "scenario",
+    "checks"
+  ],
+  "title": "Case",
+  "type": "object"
+}
