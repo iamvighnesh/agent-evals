@@ -7,6 +7,7 @@ license = "MIT"
 requires-python = ">=3.13"
 dependencies = [
     "anthropic>=2.22,<3",
+    "packaging>=26.4,<27",
     "pydantic>=2.14,<3",
     "pyyaml>=6.0.5,<7",
 ]

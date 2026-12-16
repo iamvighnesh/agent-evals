@@ -63,3 +63,28 @@ def test_case_1_is_valid() -> None:
 
     assert case.id == "hpc-ops-agent/rl-sweep-1-pending"
     assert {c.criterion for c in case.checks} == set(Criterion)
+
+
+@pytest.mark.parametrize(
+    ("versions", "agent_version", "covered"),
+    [
+        ("", None, True),
+        ("", "0.1.0", True),
+        ("<0.2.0", "0.1.0", True),
+        ("<0.2.0", "0.2.0", False),
+        (">=0.2.0", "0.3.0", True),
+        (">=0.2.0", None, False),
+        (">=0.2.0", "not-a-version", False),
+    ],
+)
+def test_case_covers_agent_versions(
+    tmp_path: Path, versions: str, agent_version: str | None, covered: bool
+) -> None:
+    case = load_case(write(tmp_path, VALID + f"agent_versions: '{versions}'\n"))
+
+    assert case.covers(agent_version) is covered
+
+
+def test_load_case_rejects_an_invalid_version_range(tmp_path: Path) -> None:
+    with pytest.raises(ValidationError, match="not a valid version specifier"):
+        load_case(write(tmp_path, VALID + "agent_versions: 'about 0.2'\n"))

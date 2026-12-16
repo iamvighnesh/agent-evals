@@ -8,7 +8,9 @@ from agent_evals.runs import Run
 
 ROOT = Path(__file__).parent.parent
 CASE_1 = ROOT / "cases" / "hpc-ops-agent" / "rl-sweep-1-pending.yaml"
+# Runs of both case 1 versions; each case keeps the runs whose agentVersion it covers.
 CASE_1_RUNS = ROOT / "runs" / "hpc-ops-agent" / "rl-sweep-1-pending.jsonl"
+CASE_1_V2 = ROOT / "cases" / "hpc-ops-agent" / "rl-sweep-1-pending-v2.yaml"
 
 type MakeRun = Callable[..., Run]
 
