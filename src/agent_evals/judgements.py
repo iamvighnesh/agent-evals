@@ -1,0 +1,150 @@
+"""Recorded judge verdicts, hand labels, and calibration of the judge against the labels.
+
+Judgements are written by `agent-evals judge` (which calls the model) and committed, so
+CI can check calibration without an API key.
+"""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field
+from pydantic.alias_generators import to_camel
+
+from agent_evals.case import Criterion
+
+
+class _CamelRecord(BaseModel):
+    model_config = ConfigDict(
+        alias_generator=to_camel, populate_by_name=True, extra="forbid", frozen=True
+    )
+
+
+class Verdict(_CamelRecord):
+    criterion: Criterion
+    passed: bool
+    evidence: str
+    evidence_found: bool
+    reason: str
+
+
+class JudgeUsage(_CamelRecord):
+    input_tokens: int
+    output_tokens: int
+
+
+class Judgement(_CamelRecord):
+    """One judge call: the verdicts for every judged criterion of one run."""
+
+    schema_version: Literal[1] = 1
+    case_id: str
+    run_id: str
+    judge_model: str
+    requested_model: str
+    effort: str
+    prompt_sha256: str
+    judged_at: str
+    verdicts: list[Verdict]
+    usage: JudgeUsage
+
+
+class Label(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    run: str
+    criterion: Criterion
+    passed: bool
+    note: str = ""
+
+
+class Labels(BaseModel):
+    """Hand labels for one case: what a careful human decided for each run and criterion."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    case: str
+    labeler: str
+    labels: list[Label] = Field(min_length=1)
+
+
+def load_judgements(path: Path) -> list[Judgement]:
+    """Read every judgement in a JSONL file. Blank lines are skipped."""
+    judgements = []
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            judgements.append(Judgement.model_validate_json(line))
+        except ValueError as err:
+            raise ValueError(f"{path}:{number}: not a valid judgement: {err}") from err
+    return judgements
+
+
+def append_judgement(path: Path, judgement: Judgement) -> None:
+    """Append one judgement as a single JSON line, creating folders if needed."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as file:
+        file.write(judgement.model_dump_json(by_alias=True) + "\n")
+
+
+def load_labels(path: Path) -> Labels:
+    """Read and validate a labels file. Raises ValueError for a repeated run and criterion."""
+    labels = Labels.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+    keys = [(label.run, label.criterion) for label in labels.labels]
+    repeated = sorted({f"{r} {c}" for r, c in keys if keys.count((r, c)) > 1})
+    if repeated:
+        raise ValueError(f"{path}: labelled twice: {', '.join(repeated)}")
+    return labels
+
+
+type Outcome = Literal["agree", "disagree", "bad-quote", "missing"]
+
+
+@dataclass(frozen=True, slots=True)
+class Comparison:
+    """One hand label next to the judge's verdict for the same run and criterion."""
+
+    label: Label
+    verdict: Verdict | None
+
+    @property
+    def outcome(self) -> Outcome:
+        if self.verdict is None:
+            return "missing"
+        if not self.verdict.evidence_found:
+            return "bad-quote"
+        return "agree" if self.verdict.passed == self.label.passed else "disagree"
+
+
+@dataclass(frozen=True, slots=True)
+class Calibration:
+    judge_model: str | None
+    comparisons: tuple[Comparison, ...]
+
+    @property
+    def agreement(self) -> float:
+        """Share of labels the judge agrees with; missing verdicts and bad quotes count against."""
+        agreed = sum(c.outcome == "agree" for c in self.comparisons)
+        return agreed / len(self.comparisons)
+
+
+def calibrate(
+    labels: Labels, judgements: Sequence[Judgement], judge_model: str | None = None
+) -> Calibration:
+    """Compare each label with the latest matching verdict (optionally for one judge model)."""
+    latest: dict[tuple[str, Criterion], Verdict] = {}
+    for judgement in sorted(judgements, key=lambda j: j.judged_at):
+        if judgement.case_id != labels.case:
+            continue
+        if judge_model is not None and judgement.requested_model != judge_model:
+            continue
+        for verdict in judgement.verdicts:
+            latest[(judgement.run_id, verdict.criterion)] = verdict
+    return Calibration(
+        judge_model,
+        tuple(
+            Comparison(label, latest.get((label.run, label.criterion))) for label in labels.labels
+        ),
+    )

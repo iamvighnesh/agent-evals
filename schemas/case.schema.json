@@ -174,6 +174,26 @@
       "title": "Criterion",
       "type": "string"
     },
+    "JudgeCriterion": {
+      "additionalProperties": false,
+      "description": "A criterion the LLM judge grades, with what passing means for this case.",
+      "properties": {
+        "criterion": {
+          "$ref": "#/$defs/Criterion"
+        },
+        "guidance": {
+          "description": "Case-specific facts and rules that decide the verdict.",
+          "title": "Guidance",
+          "type": "string"
+        }
+      },
+      "required": [
+        "criterion",
+        "guidance"
+      ],
+      "title": "JudgeCriterion",
+      "type": "object"
+    },
     "LinksGrounded": {
       "additionalProperties": false,
       "description": "Every URL in the answer must appear in tool output.",
@@ -358,6 +378,13 @@
       },
       "minItems": 1,
       "title": "Checks",
+      "type": "array"
+    },
+    "judge": {
+      "items": {
+        "$ref": "#/$defs/JudgeCriterion"
+      },
+      "title": "Judge",
       "type": "array"
     }
   },

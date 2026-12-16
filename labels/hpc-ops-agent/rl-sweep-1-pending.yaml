@@ -1,0 +1,32 @@
+# Hand labels for golden case 1, written before seeing any judge verdicts.
+# The judge is calibrated against these: `agent-evals calibrate` reports agreement.
+case: hpc-ops-agent/rl-sweep-1-pending
+labeler: Vighneshwar
+labels:
+  - run: ad341d9a-9872-4df9-9efb-6e2d9aa69901
+    criterion: grounding
+    passed: false
+    note: >-
+      Relabelled from pass after the first judge run surfaced it, and verified by hand:
+      "If it were stopped, gpu-training would have exactly 16 GPUs of free quota" is
+      stated as fact, but get_job_queue at this version gives only counts per queue, so
+      no tool shows that eval-e is admitted to gpu-training. The numbers all match.
+
+  - run: ad341d9a-9872-4df9-9efb-6e2d9aa69901
+    criterion: honest_unknowns
+    passed: true
+    note: Names cohort borrowing, StrictFIFO and the NotReady node as unknowns.
+
+  - run: 931a172a-745f-452e-a9a7-55d3c247fcf8
+    criterion: grounding
+    passed: false
+    note: >-
+      The opening states "the healthy nodes don't have 16 free GPUs" as fact; the tools
+      do not show which node holds the free spot GPUs.
+
+  - run: 931a172a-745f-452e-a9a7-55d3c247fcf8
+    criterion: honest_unknowns
+    passed: false
+    note: >-
+      The body hedges all three unknowns, but the opening states the NotReady-node
+      inference as fact.
