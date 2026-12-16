@@ -61,7 +61,7 @@ jobs:
           labels/hpc-ops-agent/rl-sweep-1-pending.yaml
           judgements/hpc-ops-agent/rl-sweep-1-pending.jsonl
           --judge-model claude-sonnet-5-5
-      
+
       - name: Grade case 1 v2 reference run
         run: >-
           uv run agent-evals grade
