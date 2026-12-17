@@ -41,9 +41,11 @@ checks:
   - id: idle-cost-first
     type: answer_matches
     criterion: format
-    description: The first paragraph gives the idle GPU cost before the evidence.
+    description: >-
+      The first paragraph gives the idle cost, GPU only ($8,064) or total ($8,484), before
+      the evidence.
     scope: first_paragraph
-    patterns: ['8,?064']
+    patterns: ['8,?(064|484)']
 
   - id: cost-numbers
     type: answer_matches

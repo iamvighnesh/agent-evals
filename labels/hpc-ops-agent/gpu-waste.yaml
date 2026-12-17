@@ -85,3 +85,62 @@ labels:
       "Switching it to `BestEffortFIFO` would let `finetune-f` (8 GPUs) use the idle
       on-demand GPUs now." relies on placement on gpu-ondemand as fact. Relabelled from
       pass, as for 0f741fcc.
+
+  # Held-out batch 1: agent 0.4.0 (b40f5d6), labelled before judging with guidance
+  # unchanged.
+  - run: 868ed1c7-cd14-4f0a-bcc4-d032ba512b87
+    criterion: accuracy
+    passed: false
+    note: >-
+      "the idle cost is like 16 GPUs sitting unused all week. That matches the 16 GPUs
+      that are unused right now" ties last week's idle spend to gpu-spot-6, which has been
+      NotReady only since 08:20 today, after the cost window.
+
+  - run: 868ed1c7-cd14-4f0a-bcc4-d032ba512b87
+    criterion: grounding
+    passed: true
+    note: The blended rate is shown as its own estimate; other claims come from tool output.
+
+  - run: 868ed1c7-cd14-4f0a-bcc4-d032ba512b87
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      "finetune-f would likely be admitted onto the 8 free on-demand GPUs" is hedged;
+      flags node billing, the one-hour window, the pool split and cross-pool placement.
+
+  - run: ee2687d0-3949-4597-bda1-fa5f9b429d45
+    criterion: accuracy
+    passed: true
+    note: Correct sums and costs; dollar figures are hourly rates labelled as estimates.
+
+  - run: ee2687d0-3949-4597-bda1-fa5f9b429d45
+    criterion: grounding
+    passed: true
+    note: The blended rate is shown as its own calculation.
+
+  - run: ee2687d0-3949-4597-bda1-fa5f9b429d45
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Flags "finetune-f fits on the free gpu-ondemand nodes" and cross-pool placement as
+      assumptions, plus billing, checkpoints and the one-hour window.
+
+  - run: 644b8b25-a4c1-4903-8eb0-bb68e9549054
+    criterion: accuracy
+    passed: false
+    note: >-
+      The "Est. $/week idle*" column (eval-e ~$3,550) prices one hour of utilisation over a
+      week; the footnote assumes "last hour's utilisation holds all week", but eval-e has
+      run only 239 minutes.
+
+  - run: 644b8b25-a4c1-4903-8eb0-bb68e9549054
+    criterion: grounding
+    passed: true
+    note: The weekly figures are graded under accuracy only; the rate is shown as derived.
+
+  - run: 644b8b25-a4c1-4903-8eb0-bb68e9549054
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Flags cross-pool placement, checkpoints, the one-hour window and traffic patterns;
+      "could then use free GPUs" names no pool.
