@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_evals.runs import load_runs
-from tests.conftest import CASE_1_RUNS
+from agent_evals.runs import AssistantTurn, load_runs
+from tests.conftest import CASE_1_RUNS, RUN_V2_MULTI, RUN_V2_SINGLE
 
 
 def test_load_runs_reads_recorded_hpc_ops_runs() -> None:
@@ -43,7 +43,7 @@ def test_load_runs_reads_recorded_hpc_ops_runs() -> None:
 
 def test_load_runs_rejects_other_schema_versions(tmp_path: Path) -> None:
     path = tmp_path / "runs.jsonl"
-    path.write_text('{"schemaVersion": 2}\n', encoding="utf-8")
+    path.write_text('{"schemaVersion": 3}\n', encoding="utf-8")
 
     with pytest.raises(ValueError, match=r"runs.jsonl:1: not a valid run record"):
         load_runs(path)
@@ -54,3 +54,23 @@ def test_load_runs_skips_blank_lines(tmp_path: Path) -> None:
     path.write_text("\n" + CASE_1_RUNS.read_text(encoding="utf-8") + "\n\n", encoding="utf-8")
 
     assert len(load_runs(path)) == 13
+
+
+def test_schema_2_single_mode_reads_like_schema_1() -> None:
+    [run] = load_runs(RUN_V2_SINGLE)
+
+    assert (run.schema_version, run.mode, run.subagents) == (2, "single", [])
+    assert [c.name for c in run.tool_calls] == ["get_job_queue"]
+    assert '"gpuQuota":64' in run.tool_output
+
+
+def test_schema_2_multi_mode_grounds_on_specialist_tool_results_only() -> None:
+    [run] = load_runs(RUN_V2_MULTI)
+
+    assert (run.mode, [s.name for s in run.subagents]) == ("multi", ["workload-and-cost"])
+    # The orchestrator's delegation call and its report are not MCP tool use.
+    assert [c.name for c in run.tool_calls] == ["get_job_queue", "get_gpu_utilization"]
+    assert '"gpuQuota":64' in run.tool_output
+    assert "(sample report)" not in run.tool_output
+    final = run.messages[-1]
+    assert isinstance(final, AssistantTurn) and run.answer == final.text

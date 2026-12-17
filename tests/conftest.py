@@ -13,6 +13,10 @@ CASE_1_RUNS = ROOT / "runs" / "hpc-ops-agent" / "rl-sweep-1-pending.jsonl"
 CASE_1_V2 = ROOT / "cases" / "hpc-ops-agent" / "rl-sweep-1-pending-v2.yaml"
 CASE_2 = ROOT / "cases" / "hpc-ops-agent" / "gpu-waste.yaml"
 CASE_2_RUNS = ROOT / "runs" / "hpc-ops-agent" / "gpu-waste.jsonl"
+# Schema 2 records from hpc-ops-agent 0.5.0, made with a scripted model against the real
+# MCP server: the tool output is real, the answers and specialist reports are placeholders.
+RUN_V2_SINGLE = ROOT / "tests" / "data" / "run-v2-single.jsonl"
+RUN_V2_MULTI = ROOT / "tests" / "data" / "run-v2-multi.jsonl"
 
 type MakeRun = Callable[..., Run]
 
