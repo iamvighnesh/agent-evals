@@ -52,6 +52,8 @@ Every check gives evidence for one criterion.
 
 Pattern checks are a proxy for honest unknowns: they show that a topic is raised, not how it is framed.
 
+Run records with `schemaVersion` 1 or 2 are read. Schema 2 (hpc-ops-agent 0.5.0 and later) adds `mode` and `subagents`. In multi mode, `tools_called`, `links_grounded`, `commands_grounded` and the judge use the specialists' MCP tool calls and results; the orchestrator's specialist reports are model text and do not count as tool output. A case grades runs of both modes.
+
 ## Cases
 
 When the agent's tools or prompt change what a correct answer is, the case gets a new version for the new agent versions. `agent_versions` takes PEP 440 specifiers, such as `<0.2.0`, and matches the `agentVersion` in each run record. A run that records no version matches only a case without a range.

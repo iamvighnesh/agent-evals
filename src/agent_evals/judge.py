@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from agent_evals.case import Case, Criterion
 from agent_evals.judgements import Judgement, JudgeUsage, Verdict
-from agent_evals.runs import AssistantTurn, Run, ToolTurn
+from agent_evals.runs import Run
 
 DEFAULT_JUDGE_MODEL = "claude-opus-5-5"
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
@@ -92,19 +92,17 @@ type Ask = Callable[[str, str], tuple[JudgeOutput, str, JudgeUsage]]
 
 def build_prompt(case: Case, run: Run) -> str:
     """The user message: question, tool calls and results, answer, and criteria."""
-    calls = {c.id: c for m in run.messages if isinstance(m, AssistantTurn) for c in m.tool_calls}
+    calls = {c.id: c for c in run.tool_calls}
     tool_lines = []
-    for message in run.messages:
-        if isinstance(message, ToolTurn):
-            for result in message.results:
-                call = calls.get(result.call_id)
-                name = call.name if call else "unknown_tool"
-                arguments = json.dumps(call.arguments if call else {}, sort_keys=True)
-                status = ' is_error="true"' if result.is_error else ""
-                tool_lines.append(
-                    f"<tool_result name=\"{name}\" arguments='{arguments}'{status}>\n"
-                    f"{result.text}\n</tool_result>"
-                )
+    for result in run.tool_results:
+        call = calls.get(result.call_id)
+        name = call.name if call else "unknown_tool"
+        arguments = json.dumps(call.arguments if call else {}, sort_keys=True)
+        status = ' is_error="true"' if result.is_error else ""
+        tool_lines.append(
+            f"<tool_result name=\"{name}\" arguments='{arguments}'{status}>\n"
+            f"{result.text}\n</tool_result>"
+        )
     criteria = "\n".join(
         f'<criterion name="{j.criterion}">\n'
         f"<definition>{CRITERION_DEFINITIONS[j.criterion]}</definition>\n"

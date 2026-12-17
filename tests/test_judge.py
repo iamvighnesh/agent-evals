@@ -18,7 +18,7 @@ from agent_evals.judge import (
 )
 from agent_evals.judgements import JudgeUsage
 from agent_evals.runs import Run, load_runs
-from tests.conftest import CASE_1, CASE_1_RUNS
+from tests.conftest import CASE_1, CASE_1_RUNS, RUN_V2_MULTI
 
 
 @pytest.fixture
@@ -196,3 +196,14 @@ def test_judge_run_records_the_guidance_hash(case: Case, run: Run) -> None:
     judgement = judge_run(case, run, ask, requested_model="claude-sonnet-5-5", effort="high")
 
     assert judgement.guidance_sha256 == guidance_sha256(case)
+
+
+def test_build_prompt_shows_specialist_tool_results_for_multi_agent_runs(case: Case) -> None:
+    [run] = load_runs(RUN_V2_MULTI)
+
+    prompt = build_prompt(case, run)
+
+    assert '<tool_result name="get_job_queue"' in prompt
+    assert '<tool_result name="get_gpu_utilization"' in prompt
+    assert "ask_workload_and_cost" not in prompt
+    assert "(sample report)" not in prompt
