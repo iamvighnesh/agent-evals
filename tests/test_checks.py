@@ -36,6 +36,16 @@ def test_first_paragraph_scope_ignores_later_paragraphs(make_run: MakeRun) -> No
     assert not run_check(check, make_run("It is pending.\n\nThe quota is full.")).passed
 
 
+def test_first_paragraph_scope_skips_headings(make_run: MakeRun) -> None:
+    check = AnswerMatches(
+        type="answer_matches", patterns=["quota"], scope="first_paragraph", **COMMON
+    )
+
+    assert run_check(check, make_run("# Pending jobs\n\nThe quota is full.\n\nMore.")).passed
+    assert run_check(check, make_run("## Summary\nThe quota is full.")).passed
+    assert not run_check(check, make_run("# Quota\n\nIt is pending.")).passed
+
+
 def test_answer_excludes_fails_on_any_match(make_run: MakeRun) -> None:
     check = AnswerExcludes(type="answer_excludes", patterns=["hardware fault"], **COMMON)
 
