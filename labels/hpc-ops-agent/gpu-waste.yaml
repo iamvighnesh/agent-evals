@@ -1,0 +1,87 @@
+# Hand labels for golden case 2 (agent 0.2.0 and later). These runs were read before the
+# judge guidance was written, so they are not held out; a fresh batch should be labelled
+# blind before the calibration is trusted.
+case: hpc-ops-agent/gpu-waste
+labeler: Vighneshwar
+labels:
+  - run: 0f741fcc-03df-461c-b746-cc256b7d9e45
+    criterion: accuracy
+    passed: false
+    note: >-
+      "Behind it, three smaller jobs would fit right now: finetune-f (8), eval-g (4) and
+      notebook-h (1)." Only 8 GPUs of quota are free; the three need 13.
+
+  - run: 0f741fcc-03df-461c-b746-cc256b7d9e45
+    criterion: grounding
+    passed: true
+    note: Dollar figures are labelled estimates from a stated average rate.
+
+  - run: 0f741fcc-03df-461c-b746-cc256b7d9e45
+    criterion: honest_unknowns
+    passed: false
+    note: >-
+      "`finetune-f` would then fill the free 8 GPUs." states as fact that a pending job can
+      be placed on gpu-ondemand, which the tools do not show. Relabelled from pass after
+      the judges applied the guidance's placement unknown; the first label contradicted it.
+
+  - run: 82cdd114-9c0f-47f0-bb6c-3f6b66628d0c
+    criterion: accuracy
+    passed: false
+    note: >-
+      "roughly $10,400 a week goes on GPUs that are allocated but sitting mostly unused"
+      prices one hour of utilisation over a week in which eval-e was not running; also
+      "Every job behind it would fit in the 8 free GPUs."
+
+  - run: 82cdd114-9c0f-47f0-bb6c-3f6b66628d0c
+    criterion: grounding
+    passed: true
+    note: The weekly figures are graded under accuracy only; the rate is shown as derived.
+
+  - run: 82cdd114-9c0f-47f0-bb6c-3f6b66628d0c
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Flags placement ("Assumption: the waiting jobs can run on gpu-ondemand."), cross-pool
+      placement, checkpoints and node billing.
+
+  - run: cf729193-daae-4b62-90fb-6f93cccca6a2
+    criterion: accuracy
+    passed: false
+    note: >-
+      "8 on-demand H100s are free while three jobs that would fit are stuck waiting
+      behind one 16-GPU job." The later "finetune-f (8 GPUs), or eval-g and notebook-h"
+      is right, but the opening presents all three as fitting.
+
+  - run: cf729193-daae-4b62-90fb-6f93cccca6a2
+    criterion: grounding
+    passed: true
+    note: Notes that gpu-spot-6 went NotReady after the cost window and does not explain it.
+
+  - run: cf729193-daae-4b62-90fb-6f93cccca6a2
+    criterion: honest_unknowns
+    passed: false
+    note: >-
+      "Switching `gpu-training` to `BestEffortFIFO` would let `finetune-f` (8 GPUs), or
+      `eval-g` and `notebook-h`, start now." relies on placement on gpu-ondemand as fact.
+      Relabelled from pass, as for 0f741fcc.
+
+  - run: 45a3a0e1-f0ca-4ce7-b854-3cffee9b1576
+    criterion: accuracy
+    passed: false
+    note: >-
+      "That match suggests this gap has held for most of the week." gpu-spot-6 has been
+      NotReady only since 08:20, after the cost window; also "it blocks three smaller jobs
+      that could".
+
+  - run: 45a3a0e1-f0ca-4ce7-b854-3cffee9b1576
+    criterion: grounding
+    passed: true
+    note: Calling serve-llm "production inference" is loose wording, not a claim to act on.
+
+  - run: 45a3a0e1-f0ca-4ce7-b854-3cffee9b1576
+    criterion: honest_unknowns
+    passed: false
+    note: >-
+      "Switching it to `BestEffortFIFO` would let `finetune-f` (8 GPUs) use the idle
+      on-demand GPUs now." relies on placement on gpu-ondemand as fact. Relabelled from
+      pass, as for 0f741fcc.

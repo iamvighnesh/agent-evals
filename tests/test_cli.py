@@ -113,7 +113,7 @@ def test_judge_appends_one_judgement_per_run(
     assert main(["judge", str(CASE_1), str(CASE_1_RUNS), "--out", str(out)]) == 0
 
     judgements = load_judgements(out)
-    assert [j.requested_model for j in judgements] == ["claude-sonnet-5-5"] * 2
+    assert [j.requested_model for j in judgements] == ["claude-opus-5-5"] * 2
     assert all(v.evidence_found for j in judgements for v in j.verdicts)
     assert "2 judgements appended" in capsys.readouterr().out
 

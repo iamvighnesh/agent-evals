@@ -19,7 +19,7 @@ from agent_evals.case import Case, Criterion
 from agent_evals.judgements import Judgement, JudgeUsage, Verdict
 from agent_evals.runs import AssistantTurn, Run, ToolTurn
 
-DEFAULT_JUDGE_MODEL = "claude-sonnet-5-5"
+DEFAULT_JUDGE_MODEL = "claude-opus-5-5"
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
 type Effort = Literal["low", "medium", "high", "xhigh", "max"]
