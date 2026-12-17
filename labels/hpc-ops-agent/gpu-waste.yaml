@@ -144,3 +144,63 @@ labels:
     note: >-
       Flags cross-pool placement, checkpoints, the one-hour window and traffic patterns;
       "could then use free GPUs" names no pool.
+
+  - run: 5939c7d8-4ac1-4910-9ade-0fd1f3bffdbe
+    criterion: accuracy
+    passed: true
+    note: >-
+      Held-out 0.6.0 run. Keeps the windows apart: "eval-e was admitted 239 minutes before
+      09:00 today, so after the window ended"; the $62/hour rate is labelled "as of now".
+
+  - run: 5939c7d8-4ac1-4910-9ade-0fd1f3bffdbe
+    criterion: grounding
+    passed: true
+    note: Every number matches the tool output; the $3 per GPU-hour rate is shown as derived.
+
+  - run: 5939c7d8-4ac1-4910-9ade-0fd1f3bffdbe
+    criterion: honest_unknowns
+    passed: false
+    note: >-
+      "That would put finetune-f (8 GPUs), or eval-g + notebook-h (5), on the free
+      on-demand GPUs" states pool placement as fact; only the rl-sweep-1 cross-pool step
+      is flagged as an assumption.
+
+  - run: d63835be-781d-4caa-9dd3-0abb5937ad48
+    criterion: accuracy
+    passed: true
+    note: >-
+      Held-out 0.6.0 run. Utilisation is dated "08:00–09:00 UTC, 2026-12-15", and the cost
+      rate is "about $3 per GPU-hour, assuming all 80 were billed all week".
+
+  - run: d63835be-781d-4caa-9dd3-0abb5937ad48
+    criterion: grounding
+    passed: true
+    note: Every number matches the tool output, including 29 pending GPUs and gpu-inference's 8 unused.
+
+  - run: d63835be-781d-4caa-9dd3-0abb5937ad48
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Flags cross-pool placement for rl-sweep-1, gpu-spot-6 billing, eval-e checkpoints,
+      and that one hour is not enough to judge serve-llm.
+
+  - run: cb2366d9-9a05-498c-9a0a-7364ab9cf42b
+    criterion: accuracy
+    passed: true
+    note: >-
+      Held-out 0.6.0 run. Says the idle spend "can't be pinned on today's state" and labels
+      the $62/h figure "estimate for now, not past spend".
+
+  - run: cb2366d9-9a05-498c-9a0a-7364ab9cf42b
+    criterion: grounding
+    passed: true
+    note: >-
+      Numbers match the tool output. "On-demand is the expensive pool" is accepted as
+      general cloud knowledge (gpu-spot is marked spot) and adds no figure.
+
+  - run: cb2366d9-9a05-498c-9a0a-7364ab9cf42b
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Flags both placement assumptions ("finetune-f is allowed to run on gpu-ondemand"),
+      checkpoints, gpu-spot-6 billing, node history and serve-llm traffic.

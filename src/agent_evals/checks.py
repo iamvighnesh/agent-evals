@@ -101,8 +101,18 @@ def _read_only_first(run: Run) -> tuple[bool, str]:
 
 def _scoped(answer: str, scope: Scope) -> str:
     if scope == "first_paragraph":
-        return re.split(r"\n\s*\n", answer.strip(), maxsplit=1)[0]
+        return _first_paragraph(answer)
     return answer
+
+
+def _first_paragraph(answer: str) -> str:
+    """Return the first block of prose, skipping Markdown headings."""
+    for block in re.split(r"\n\s*\n", answer.strip()):
+        lines = [line for line in block.splitlines() if not re.match(r"\s{0,3}#{1,6}\s", line)]
+        text = "\n".join(lines).strip()
+        if text:
+            return text
+    return ""
 
 
 def _mentions(text: str, name: str) -> bool:
