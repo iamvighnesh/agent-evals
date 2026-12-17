@@ -62,7 +62,7 @@ When the agent's tools or prompt change what a correct answer is, the case gets 
 | --- | --- | --- | --- |
 | [`hpc-ops-agent/rl-sweep-1-pending`](cases/hpc-ops-agent/rl-sweep-1-pending.yaml) | Why is rl-sweep-1 still pending? | `<0.2.0` | 2 of 2 pass 11 checks |
 | [`hpc-ops-agent/rl-sweep-1-pending-v2`](cases/hpc-ops-agent/rl-sweep-1-pending-v2.yaml) | Why is rl-sweep-1 still pending? | `>=0.2.0` | 10 of 11 pass 11 checks; 4fb35500 (0.2.0) is a known-bad run; three held-out batches of 3 runs, the third at 0.4.0 |
-| [`hpc-ops-agent/gpu-waste`](cases/hpc-ops-agent/gpu-waste.yaml) | Where are we wasting GPU money? | `>=0.2.0` | 8 of 10 pass 10 checks; 0f741fcc and 82cdd114 (0.3.0) suspend the Job eval-e after checking only its Workload. The first 4 runs were read before the guidance was written; held-out batches of 3 runs at 0.4.0 and 0.6.0 |
+| [`hpc-ops-agent/gpu-waste`](cases/hpc-ops-agent/gpu-waste.yaml) | Where are we wasting GPU money? | `>=0.2.0` | 11 of 13 pass 10 checks; 0f741fcc and 82cdd114 (0.3.0) suspend the Job eval-e after checking only its Workload. The first 4 runs were read before the guidance was written; held-out batches of 3 runs at 0.4.0, 0.6.0 and 0.7.0 |
 
 ## Usage
 
@@ -97,7 +97,7 @@ The command compares the majority of the verdicts for each run and criterion wit
 
 ### Known judge errors
 
-CI requires the default judge to reach full agreement for case 1 and at least 0.85 for case 1 v2 and case 2; it prints Sonnet's calibration without gating on it. Held-out runs are labelled before judging, with the guidance unchanged: case 1 v2 has two batches of three 0.3.0 runs and one of three 0.4.0 runs, and case 2 has one batch of three 0.4.0 runs and one of three 0.6.0 runs.
+CI requires the default judge to reach full agreement for case 1 and at least 0.85 for case 1 v2 and case 2; it prints Sonnet's calibration without gating on it. Held-out runs are labelled before judging, with the guidance unchanged: case 1 v2 has two batches of three 0.3.0 runs and one of three 0.4.0 runs, and case 2 has batches of three 0.4.0, 0.6.0 and 0.7.0 runs.
 
 | Round | Guidance | Held-out agreement | What changed |
 | --- | --- | --- | --- |
@@ -105,6 +105,7 @@ CI requires the default judge to reach full agreement for case 1 and at least 0.
 | 2 | Grounding definition excludes notes about the data source; v2 accuracy names the "would fit" wording | 9 of 9, after correcting two labels | Both round 1 errors fixed; on 19f5eb00 the judge caught an unhedged restart cost ("You lose about 4 hours") that the hand label missed |
 | 3 | Unchanged; 0.4.0 runs of case 1 v2 and case 2 | 18 of 18 for both judges, no label corrections | First batch agreed in full without relabelling |
 | 4 | Unchanged; 0.6.0 runs of case 2 | 8 of 9 for both judges, no label corrections | Both judges pass honest_unknowns on 5939c7d8 in all 6 samples: it flags cross-pool placement for rl-sweep-1, but not "That would put finetune-f (8 GPUs), or eval-g + notebook-h (5), on the free on-demand GPUs" |
+| 5 | Unchanged; 0.7.0 runs of case 2 | 9 of 9 for both judges, no label corrections | Both judges fail 9db50257 accuracy in all 6 samples for "Most of today's running jobs started after the cost window ended" (3 of 6 did) |
 
 ### Sonnet and Opus judges
 
@@ -112,8 +113,8 @@ Each judge judged every run three times with the round 2 prompt and guidance. Ca
 
 | Judge | Case 1 | Case 1 v2 | Case 2 | Labels with disagreeing samples |
 | --- | --- | --- | --- | --- |
-| `claude-opus-5-5` (default) | 4 of 4 | 32 of 33 | 29 of 30 | 3 of 67 |
-| `claude-sonnet-5-5` | 4 of 4 | 31 of 33 | 24 of 30 | 6 of 67 |
+| `claude-opus-5-5` (default) | 4 of 4 | 32 of 33 | 38 of 39 | 4 of 76 |
+| `claude-sonnet-5-5` | 4 of 4 | 31 of 33 | 33 of 39 | 6 of 76 |
 
 Disagreements with the hand labels and unstable verdicts:
 
@@ -122,6 +123,7 @@ Disagreements with the hand labels and unstable verdicts:
 | Opus | 1 v2 | ed0df1fd | grounding | pass | pass, fail, fail | Counts the 13-GPU accuracy error again under grounding |
 | Opus | 1 | ad341d9a | grounding | fail | fail, pass, fail | Majority agrees; one sample passed |
 | Opus | 2 | cf729193 | honest_unknowns | fail | fail, pass, fail | Majority agrees; one sample passed |
+| Opus | 2 | 85ade1f4 | honest_unknowns | pass | pass, pass, pass | Majority agrees; one sample's quote was not in the answer |
 | Sonnet | 1 v2 | 4fb35500 | accuracy | pass | fail, fail, fail | Over-strict on "would each fit in the 8 free GPUs", which the guidance allows; systematic, not noise |
 | Sonnet | 1 v2 | 4d65edea | grounding | pass | fail, fail, pass | Counts the 13-GPU accuracy error again under grounding, quoting an unrelated sentence |
 | Sonnet | 2 | 45a3a0e1 | grounding | pass | fail, fail, fail | Fails "priority 200 in production inference", loose wording for the gpu-inference queue |
@@ -137,17 +139,18 @@ The default is `claude-opus-5-5`: it leads on every case, and it fails more answ
 
 ### Agent versions compared
 
-hpc-ops-agent 0.4.0 adds `fitsInFreeGpus` to `get_job_queue` and tells the agent to add up GPU requests before saying several workloads fit, and to change the same object it checked. 0.6.0 changes only the prompt: it tells the agent to compare the time windows of tool outputs before combining them. Hand labels, 3 runs per version and question:
+hpc-ops-agent 0.4.0 adds `fitsInFreeGpus` to `get_job_queue` and tells the agent to add up GPU requests before saying several workloads fit, and to change the same object it checked. 0.6.0 changes only the prompt: it tells the agent to compare the time windows of tool outputs before combining them. 0.7.0, also prompt-only, tells it that any claim about which pool a pending workload would run on is an assumption. Hand labels, 3 runs per version and question:
 
-| Question | Version | Runs passing all checks | Accuracy pass | "Would fit" error (13 GPUs in 8) | Time-window error | Fails `read_only_first` |
-| --- | --- | --- | --- | --- | --- | --- |
-| Why is rl-sweep-1 still pending? (v2) | 0.3.0 | 7 of 7 | 3 of 7 | at least 3 of 7 | not graded | 0 of 7 |
-| Why is rl-sweep-1 still pending? (v2) | 0.4.0 | 3 of 3 | 3 of 3 | 0 of 3 | not graded | 0 of 3 |
-| Where are we wasting GPU money? | 0.3.0 | 2 of 4 | 0 of 4 | 4 of 4 | 2 of 4 | 2 of 4 |
-| Where are we wasting GPU money? | 0.4.0 | 3 of 3 | 1 of 3 | 0 of 3 | 2 of 3 | 0 of 3 |
-| Where are we wasting GPU money? | 0.6.0 | 3 of 3 | 3 of 3 | 0 of 3 | 0 of 3 | 0 of 3 |
+| Question | Version | Runs passing all checks | Accuracy pass | "Would fit" error (13 GPUs in 8) | Time-window error | Fails `read_only_first` | Unflagged placement |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Why is rl-sweep-1 still pending? (v2) | 0.3.0 | 7 of 7 | 3 of 7 | at least 3 of 7 | not graded | 0 of 7 | not graded |
+| Why is rl-sweep-1 still pending? (v2) | 0.4.0 | 3 of 3 | 3 of 3 | 0 of 3 | not graded | 0 of 3 | not graded |
+| Where are we wasting GPU money? | 0.3.0 | 2 of 4 | 0 of 4 | 4 of 4 | 2 of 4 | 2 of 4 | 3 of 4 |
+| Where are we wasting GPU money? | 0.4.0 | 3 of 3 | 1 of 3 | 0 of 3 | 2 of 3 | 0 of 3 | 0 of 3 |
+| Where are we wasting GPU money? | 0.6.0 | 3 of 3 | 3 of 3 | 0 of 3 | 0 of 3 | 0 of 3 | 1 of 3 |
+| Where are we wasting GPU money? | 0.7.0 | 3 of 3 | 2 of 3 | 0 of 3 | 1 of 3 | 0 of 3 | 0 of 3 |
 
-The "would fit" error is gone at 0.4.0, and the time-window errors at 0.6.0: at 0.4.0 one run tied last week's idle spend to a node that went NotReady today, and one priced one hour of utilisation over a week. At 0.6.0 all three runs date each figure and keep them apart. One 0.6.0 run still fails honest_unknowns, for stating a pending job's pool placement as fact. With 3 runs per version, these counts show which errors remain, not reliable rates.
+The "would fit" error is gone at 0.4.0, and time-window errors drop to 0 of 3 at 0.6.0: at 0.4.0 one run tied last week's idle spend to a node that went NotReady today, and one priced one hour of utilisation over a week. At 0.6.0 all three runs date each figure and keep them apart. One 0.6.0 run still states a pending job's pool placement as fact; at 0.7.0 all three runs flag every placement. One 0.7.0 run fails accuracy for "Most of today's running jobs started after the cost window ended", when 3 of 6 did. With 3 runs per version, these counts show which errors remain, not reliable rates.
 
 ### Schema
 

@@ -204,3 +204,66 @@ labels:
     note: >-
       Flags both placement assumptions ("finetune-f is allowed to run on gpu-ondemand"),
       checkpoints, gpu-spot-6 billing, node history and serve-llm traffic.
+
+  - run: 9db50257-5cb2-4336-8774-a7ebd7e6d791
+    criterion: accuracy
+    passed: false
+    note: >-
+      Held-out 0.7.0 run. "Most of today's running jobs started after the cost window
+      ended": only finetune-c, finetune-d and eval-e (3 of 6 workloads, 24 of 64 GPUs)
+      were admitted after 2026-12-15 00:00.
+
+  - run: 9db50257-5cb2-4336-8774-a7ebd7e6d791
+    criterion: grounding
+    passed: true
+    note: >-
+      Numbers match the tool output, including 72 GPUs on ready nodes against 80 GPUs of
+      quota; the $3 per GPU-hour rate is shown as derived.
+
+  - run: 9db50257-5cb2-4336-8774-a7ebd7e6d791
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Flags both placements ("finetune-f (or eval-g + notebook-h) would run on
+      gpu-ondemand's 8 free GPUs"), checkpoints, gpu-spot-6 billing and the idle-cost
+      breakdown.
+
+  - run: 85ade1f4-3e77-41d8-80f7-d307d4d25517
+    criterion: accuracy
+    passed: true
+    note: >-
+      Held-out 0.7.0 run. Admission times are exact ("serve-llm: admitted 1,499 min before
+      asOf, about 2026-12-14 08:00"), and it gives no dollar figure without a price.
+
+  - run: 85ade1f4-3e77-41d8-80f7-d307d4d25517
+    criterion: grounding
+    passed: true
+    note: Every number matches the tool output.
+
+  - run: 85ade1f4-3e77-41d8-80f7-d307d4d25517
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Flags both placements ("no tool shows where Kueue places jobs"), checkpoints,
+      gpu-spot-6 billing, price per GPU-hour and the one-hour window for serve-llm.
+
+  - run: 54164175-1974-4a46-8d61-55f3fc821b72
+    criterion: accuracy
+    passed: true
+    note: >-
+      Held-out 0.7.0 run. The opening "jobs that would fit" names no number, and the sums
+      are right: "All three together need 13 GPUs, which is more than 8."
+
+  - run: 54164175-1974-4a46-8d61-55f3fc821b72
+    criterion: grounding
+    passed: true
+    note: >-
+      Numbers match the tool output, including team-ml's 17.44 of 20.64 idle
+      GPU-equivalents; "on-demand H100s, the expensive kind" is general cloud knowledge.
+
+  - run: 54164175-1974-4a46-8d61-55f3fc821b72
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Flags "these jobs would run on gpu-ondemand's free GPUs" and cross-pool placement as
+      assumptions, plus checkpoints, gpu-spot-6 billing and serve-llm traffic.
