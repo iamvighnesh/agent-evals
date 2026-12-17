@@ -124,17 +124,48 @@ def test_calibrate_reports_each_outcome() -> None:
     assert result.agreement == 0.25
 
 
-def test_calibrate_uses_the_latest_verdict_for_the_chosen_model() -> None:
+def test_calibrate_takes_the_majority_for_the_chosen_model() -> None:
     hand = labels(("run-1", Criterion.GROUNDING, False))
     recorded = [
-        judgement("run-1", verdict(Criterion.GROUNDING, False), judged_at="2026-12-16T20:00:00Z"),
-        judgement("run-1", verdict(Criterion.GROUNDING, True), judged_at="2026-12-16T19:00:00Z"),
+        judgement("run-1", verdict(Criterion.GROUNDING, False), judged_at="2026-12-16T19:00:00Z"),
+        judgement("run-1", verdict(Criterion.GROUNDING, True), judged_at="2026-12-16T20:00:00Z"),
+        judgement("run-1", verdict(Criterion.GROUNDING, False), judged_at="2026-12-16T21:00:00Z"),
         judgement("run-1", verdict(Criterion.GROUNDING, True), model="claude-opus-5-5"),
         judgement("run-1", verdict(Criterion.GROUNDING, True), case_id="other/case"),
     ]
 
-    assert calibrate(hand, recorded, "claude-sonnet-5-5").agreement == 1.0
+    sonnet = calibrate(hand, recorded, "claude-sonnet-5-5")
+    [comparison] = sonnet.comparisons
+    assert sonnet.agreement == 1.0
+    assert comparison.samples == ("agree", "disagree", "agree")
+    assert not comparison.stable
+    assert sonnet.unstable == (comparison,)
     assert calibrate(hand, recorded, "claude-opus-5-5").agreement == 0.0
+
+
+@pytest.mark.parametrize(
+    ("votes", "outcome"),
+    [
+        ([(True, True), (True, True)], "agree"),
+        ([(True, True), (False, True)], "disagree"),
+        ([(True, False), (False, True), (True, False)], "bad-quote"),
+        ([(False, True), (False, True), (True, False)], "disagree"),
+    ],
+)
+def test_majority_outcome(votes: list[tuple[bool, bool]], outcome: str) -> None:
+    hand = labels(("run-1", Criterion.GROUNDING, True))
+    recorded = [
+        judgement(
+            "run-1",
+            verdict(Criterion.GROUNDING, passed, found=found),
+            judged_at=f"2026-12-16T1{i}:00:00Z",
+        )
+        for i, (passed, found) in enumerate(votes)
+    ]
+
+    [comparison] = calibrate(hand, recorded).comparisons
+
+    assert comparison.outcome == outcome
 
 
 def test_case_1_v2_labels_cover_both_runs_and_all_judged_criteria() -> None:

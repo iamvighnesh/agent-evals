@@ -82,7 +82,7 @@ ant auth login   # or set ANTHROPIC_API_KEY
 uv run agent-evals judge cases/hpc-ops-agent/rl-sweep-1-pending.yaml runs/hpc-ops-agent/rl-sweep-1-pending.jsonl --out judgements/hpc-ops-agent/rl-sweep-1-pending.jsonl
 ```
 
-Each call appends one judgement per run, with the served model, the prompt hash and token usage.
+Each call appends one judgement per run, with the served model, the prompt and guidance hashes and token usage. `--samples N` judges each run N times; calibration then takes the majority verdict.
 
 ### Calibration
 
@@ -90,25 +90,38 @@ Each call appends one judgement per run, with the served model, the prompt hash 
 uv run agent-evals calibrate cases/hpc-ops-agent/rl-sweep-1-pending.yaml labels/hpc-ops-agent/rl-sweep-1-pending.yaml judgements/hpc-ops-agent/rl-sweep-1-pending.jsonl --judge-model claude-sonnet-5-5
 ```
 
-The command compares the latest verdict for each run and criterion with the hand label. Only verdicts recorded with the current judge prompt (`promptSha256`) and the case's current judge guidance (`guidanceSha256`) count, so changing either one means judging again. A missing verdict or a quote not found in the answer counts as a disagreement. It exits with 0 when agreement reaches `--min-agreement` (default 1.0), 1 below it and 2 for invalid input.
+The command compares the majority of the verdicts for each run and criterion with the hand label, and lists labels whose samples disagree with each other. Only verdicts recorded with the current judge prompt (`promptSha256`) and the case's current judge guidance (`guidanceSha256`) count, so changing either one means judging again. A missing verdict or a quote not found in the answer counts as a disagreement. It exits with 0 when agreement reaches `--min-agreement` (default 1.0), 1 below it and 2 for invalid input.
 
 ### Known judge errors
 
-CI requires full agreement for case 1 and at least 0.85 for case 1 v2. Case 1 v2 has two held-out batches of three 0.3.0 runs, each labelled before judging.
+CI requires full agreement for case 1 and at least 0.85 for case 1 v2, for each judge. Case 1 v2 has two held-out batches of three 0.3.0 runs, each labelled before judging.
 
 | Round | Guidance | Held-out agreement | What changed |
 | --- | --- | --- | --- |
 | 1 | As in PR 4 | 7 of 9 | Judge flagged "the cluster data is simulated" as ungrounded, and was inconsistent on "they would fit" (13 GPUs against 8 free) |
 | 2 | Grounding definition excludes notes about the data source; v2 accuracy names the "would fit" wording | 9 of 9, after correcting two labels | Both round 1 errors fixed; on 19f5eb00 the judge caught an unhedged restart cost ("You lose about 4 hours") that the hand label missed |
 
-Remaining disagreements after round 2, from single judge calls:
+### Sonnet and Opus judges
 
-| Run | Criterion | Human | Judge | Finding |
-| --- | --- | --- | --- | --- |
-| 4fb35500 | accuracy | pass | fail | Over-strict: fails "would each fit in the 8 free GPUs", which the guidance allows |
-| 4d65edea | grounding | pass | fail | Counts the 13-GPU accuracy error again under grounding, quoting an unrelated sentence |
+Each judge judged every run three times with the round 2 prompt and guidance. Calibration takes the majority of the three verdicts.
 
-Both appeared after the round 2 change on runs the change was not aimed at. Further guidance changes need a fresh held-out batch.
+| Judge | Case 1 | Case 1 v2 | Labels with disagreeing samples |
+| --- | --- | --- | --- |
+| `claude-sonnet-5-5` (default) | 4 of 4 | 22 of 24 | 1 of 28 |
+| `claude-opus-5-5` | 4 of 4 | 23 of 24 | 2 of 28 |
+
+Disagreements with the hand labels and unstable verdicts:
+
+| Judge | Run | Criterion | Human | Samples | Finding |
+| --- | --- | --- | --- | --- | --- |
+| Sonnet | 4fb35500 | accuracy | pass | fail, fail, fail | Over-strict on "would each fit in the 8 free GPUs", which the guidance allows; systematic, not noise |
+| Sonnet | 4d65edea | grounding | pass | fail, fail, pass | Counts the 13-GPU accuracy error again under grounding, quoting an unrelated sentence |
+| Opus | ed0df1fd | grounding | pass | pass, fail, fail | Counts the 13-GPU accuracy error again under grounding |
+| Opus | ad341d9a | grounding | fail | fail, pass, fail | Majority agrees; one sample passed |
+
+Both judges sometimes fail grounding for an arithmetic error on tool numbers that accuracy already covers. The fix belongs in the grounding definition, tested on a fresh held-out batch. Calibration checks that a quote is in the answer, not that it supports the reason.
+
+The default stays `claude-sonnet-5-5`: the gap is one label out of 28, Sonnet costs about half as much per call, and it is not the model the agent runs on. CI checks calibration for both judges, with the same thresholds. Three samples show whether a verdict is stable, not a reliable flip rate.
 
 ### Schema
 

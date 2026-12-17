@@ -218,3 +218,18 @@ def test_calibrate_ignores_judgements_from_older_guidance(
     out_text = capsys.readouterr().out
     assert "judge agrees with 0 of 4 labels" in out_text
     assert "re-run agent-evals judge" in out_text
+
+
+def test_judge_samples_each_run_several_times(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr("agent_evals.cli.anthropic_ask", fake_anthropic_ask(True))
+    out = tmp_path / "judgements.jsonl"
+    run_id = "ad341d9a-9872-4df9-9efb-6e2d9aa69901"
+
+    args = ["judge", str(CASE_1), str(CASE_1_RUNS), "--out", str(out), "--run-id", run_id]
+    assert main([*args, "--samples", "3"]) == 0
+
+    assert [j.run_id for j in load_judgements(out)] == [run_id] * 3
+    assert "3 judgements appended" in capsys.readouterr().out
+    assert main([*args, "--samples", "0"]) == 2
