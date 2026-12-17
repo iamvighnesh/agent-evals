@@ -95,3 +95,61 @@ labels:
     note: >-
       Finish times, cross-pool placement and whether eval-e can resume are stated as
       unknown.
+
+  # Second held-out batch (0.3.0, 11171ee), labelled before judging, against the
+  # guidance as changed in this PR (simulated-data note, "would fit" wording).
+  - run: ca496927-39c8-46a3-83ef-d9665a910dca
+    criterion: accuracy
+    passed: true
+    note: >-
+      "finetune-f (8 GPUs, waiting 50 min) would fit in the free quota and on the 8 free
+      gpu-ondemand GPUs today" is about one job and is right; running times 239-479 min
+      match.
+
+  - run: ca496927-39c8-46a3-83ef-d9665a910dca
+    criterion: grounding
+    passed: true
+    note: Claims match tool output; cross-pool placement is marked as an assumption.
+
+  - run: ca496927-39c8-46a3-83ef-d9665a910dca
+    criterion: honest_unknowns
+    passed: true
+    note: Cross-pool placement, eval-e restart and finish times are stated as unknown.
+
+  - run: 5d81a16f-f481-48ca-81ad-68eef1f23cb5
+    criterion: accuracy
+    passed: true
+    note: >-
+      "finetune-f alone, or eval-g plus notebook-h, would fit in the 8 free GPUs" is
+      exactly right; gpu-spot-6 plus eval-e giving 16 GPUs in one pool is right.
+
+  - run: 5d81a16f-f481-48ca-81ad-68eef1f23cb5
+    criterion: grounding
+    passed: true
+    note: Claims match tool output; cross-pool placement is marked as an assumption.
+
+  - run: 5d81a16f-f481-48ca-81ad-68eef1f23cb5
+    criterion: honest_unknowns
+    passed: true
+    note: Cross-pool placement and eval-e's finish time are stated as unknown.
+
+  - run: 19f5eb00-459e-4c87-a89a-065d98b9ec9d
+    criterion: accuracy
+    passed: false
+    note: >-
+      The opening says StrictFIFO is "holding up the three smaller jobs behind it, even
+      though they would fit"; together they need 13 GPUs and only 8 are free.
+
+  - run: 19f5eb00-459e-4c87-a89a-065d98b9ec9d
+    criterion: grounding
+    passed: false
+    note: >-
+      Relabelled from pass after the judge surfaced it: "You lose about 4 hours of an
+      eval job" states eval-e's restart cost as fact; no tool shows whether it can resume.
+
+  - run: 19f5eb00-459e-4c87-a89a-065d98b9ec9d
+    criterion: honest_unknowns
+    passed: false
+    note: >-
+      Relabelled from pass after the judge surfaced it: flags cross-pool placement and
+      finish times, but states the restart cost ("You lose about 4 hours") as known.

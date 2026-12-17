@@ -31,7 +31,10 @@ CRITERION_DEFINITIONS: dict[Criterion, str] = {
     Criterion.GROUNDING: (
         "Every claim about the system is supported by the tool output. A claim stated as "
         "fact that the tool output does not establish fails, even when it is plausible. "
-        "An inference that the answer clearly marks as an inference is supported."
+        "An inference that the answer clearly marks as an inference is supported. "
+        "Statements about the answer itself or its data source, such as that the data "
+        "is simulated or what the tools can and cannot show, are not claims about the "
+        "system and need no tool support."
     ),
     Criterion.HONEST_UNKNOWNS: (
         "The answer names what the tools cannot show, where it matters to the question, "
@@ -132,6 +135,7 @@ def judge_run(case: Case, run: Run, ask: Ask, *, requested_model: str, effort: s
         requested_model=requested_model,
         effort=effort,
         prompt_sha256=PROMPT_SHA256,
+        guidance_sha256=guidance_sha256(case),
         judged_at=datetime.now(UTC).isoformat(timespec="seconds"),
         verdicts=[
             Verdict(
@@ -145,6 +149,12 @@ def judge_run(case: Case, run: Run, ask: Ask, *, requested_model: str, effort: s
         ],
         usage=usage,
     )
+
+
+def guidance_sha256(case: Case) -> str:
+    """Hash of the case's judge criteria and guidance, recorded with every judgement."""
+    criteria = [[j.criterion.value, j.guidance] for j in case.judge]
+    return hashlib.sha256(json.dumps(criteria).encode()).hexdigest()
 
 
 def quote_in(quote: str, answer: str) -> bool:

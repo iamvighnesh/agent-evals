@@ -12,6 +12,7 @@ from agent_evals.judge import (
     JudgeOutput,
     anthropic_ask,
     build_prompt,
+    guidance_sha256,
     judge_run,
     quote_in,
 )
@@ -175,3 +176,23 @@ def test_anthropic_ask_raises_when_the_judge_does_not_finish() -> None:
 def test_case_1_judges_grounding_and_honest_unknowns(case: Case) -> None:
     assert [j.criterion for j in case.judge] == [Criterion.GROUNDING, Criterion.HONEST_UNKNOWNS]
     assert all(isinstance(j, JudgeCriterion) and j.guidance for j in case.judge)
+
+
+def test_guidance_hash_changes_with_the_guidance(case: Case) -> None:
+    changed = case.model_copy(
+        update={"judge": [case.judge[0].model_copy(update={"guidance": "other"}), *case.judge[1:]]}
+    )
+
+    assert guidance_sha256(case) == guidance_sha256(load_case(CASE_1))
+    assert guidance_sha256(changed) != guidance_sha256(case)
+
+
+def test_judge_run_records_the_guidance_hash(case: Case, run: Run) -> None:
+    def ask(system: str, prompt: str) -> tuple[JudgeOutput, str, JudgeUsage]:
+        quote = run.answer.split("\n")[0][:40]
+        verdicts = [(j.criterion, True, quote) for j in case.judge]
+        return output(*verdicts), "claude-sonnet-5-5", JudgeUsage(input_tokens=1, output_tokens=1)
+
+    judgement = judge_run(case, run, ask, requested_model="claude-sonnet-5-5", effort="high")
+
+    assert judgement.guidance_sha256 == guidance_sha256(case)
