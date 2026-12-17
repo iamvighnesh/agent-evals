@@ -16,9 +16,11 @@ from agent_evals.grade import RunGrade, grade_run, matching_runs
 from agent_evals.judge import (
     DEFAULT_JUDGE_EFFORT,
     DEFAULT_JUDGE_MODEL,
+    PROMPT_SHA256,
     Effort,
     JudgeError,
     anthropic_ask,
+    guidance_sha256,
     judge_run,
 )
 from agent_evals.judgements import (
@@ -168,7 +170,13 @@ def _calibrate(args: argparse.Namespace) -> int:
         print(f"agent-evals: labels are for {labels.case}, not {case.id}", file=sys.stderr)
         return 2
 
-    result = calibrate(labels, judgements, args.judge_model)
+    result = calibrate(
+        labels,
+        judgements,
+        args.judge_model,
+        prompt_sha256=PROMPT_SHA256,
+        guidance_sha256=guidance_sha256(case),
+    )
     _print_calibration(result)
     return 0 if result.agreement >= args.min_agreement else 1
 
@@ -185,6 +193,11 @@ def _print_calibration(result: Calibration) -> None:
         if verdict is not None and comparison.outcome != "agree":
             print(f"            judge quoted: {verdict.evidence!r}")
             print(f"            judge reason: {verdict.reason}")
+    if any(c.outcome == "missing" for c in result.comparisons):
+        print(
+            "missing verdicts: re-run agent-evals judge for those runs "
+            "(verdicts from another judge prompt or case guidance are ignored)"
+        )
     agreed = sum(c.outcome == "agree" for c in result.comparisons)
     print(
         f"judge agrees with {agreed} of {len(result.comparisons)} labels ({result.agreement:.0%})"

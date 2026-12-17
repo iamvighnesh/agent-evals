@@ -17,8 +17,11 @@ def test_load_runs_reads_recorded_hpc_ops_runs() -> None:
         "d82d57b0",
         "18fd6c9f",
         "4d65edea",
+        "ca496927",
+        "5d81a16f",
+        "19f5eb00",
     ]
-    assert [r.agent_version for r in runs] == ["0.1.0"] * 2 + ["0.2.0"] + ["0.3.0"] * 4
+    assert [r.agent_version for r in runs] == ["0.1.0"] * 2 + ["0.2.0"] + ["0.3.0"] * 7
     assert (runs[0].agent_commit, runs[2].agent_commit) == (None, "fec5652")
     assert runs[3].agent_dirty is False
     assert runs[3].prompt_sha256 is not None and runs[3].prompt_sha256.startswith("2e36ed33")
@@ -45,4 +48,4 @@ def test_load_runs_skips_blank_lines(tmp_path: Path) -> None:
     path = tmp_path / "runs.jsonl"
     path.write_text("\n" + CASE_1_RUNS.read_text(encoding="utf-8") + "\n\n", encoding="utf-8")
 
-    assert len(load_runs(path)) == 7
+    assert len(load_runs(path)) == 10

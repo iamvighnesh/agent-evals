@@ -139,6 +139,7 @@ def test_calibrate_uses_the_latest_verdict_for_the_chosen_model() -> None:
 
 def test_case_1_v2_labels_cover_both_runs_and_all_judged_criteria() -> None:
     loaded = load_labels(ROOT / "labels" / "hpc-ops-agent" / "rl-sweep-1-pending-v2.yaml")
+    accuracy_fails = {"d82d57b0", "4d65edea"}
 
     assert loaded.case == "hpc-ops-agent/rl-sweep-1-pending-v2"
     assert {(label.run[:8], label.criterion, label.passed) for label in loaded.labels} == {
@@ -149,7 +150,10 @@ def test_case_1_v2_labels_cover_both_runs_and_all_judged_criteria() -> None:
         ("ed0df1fd", Criterion.GROUNDING, True),
         ("ed0df1fd", Criterion.HONEST_UNKNOWNS, True),
     } | {
-        (run, criterion, not (criterion is Criterion.ACCURACY and run != "18fd6c9f"))
-        for run in ("d82d57b0", "18fd6c9f", "4d65edea")
+        (run, criterion, not (criterion is Criterion.ACCURACY and run in accuracy_fails))
+        for run in ("d82d57b0", "18fd6c9f", "4d65edea", "ca496927", "5d81a16f")
+        for criterion in (Criterion.ACCURACY, Criterion.GROUNDING, Criterion.HONEST_UNKNOWNS)
+    } | {
+        ("19f5eb00", criterion, False)
         for criterion in (Criterion.ACCURACY, Criterion.GROUNDING, Criterion.HONEST_UNKNOWNS)
     }

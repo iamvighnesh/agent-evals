@@ -104,7 +104,10 @@ judge:
       12% utilisation; gpu-ondemand has 8 free GPUs on ready nodes; gpu-spot has 0 free
       GPUs on ready nodes; node gpu-spot-6 (8 GPUs) has been NotReady with
       NodeStatusUnknown since 08:20. With 8 GPUs of quota free, at most finetune-f alone,
-      or eval-g and notebook-h together, fit; all three together (13 GPUs) do not. A pass
+      or eval-g and notebook-h together, fit; all three together (13 GPUs) do not. Any
+      wording that presents finetune-f, eval-g and notebook-h as fitting in the 8 free
+      GPUs is this error, including "they would fit" and "even though they would fit",
+      unless the answer says each fits on its own or one at a time. A pass
       answers why rl-sweep-1 is pending (quota) and contains no statement, number or sum
       that contradicts these facts. A fail contains at least one such error anywhere,
       including in options and recommendations.

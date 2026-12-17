@@ -45,6 +45,7 @@ class Judgement(_CamelRecord):
     requested_model: str
     effort: str
     prompt_sha256: str
+    guidance_sha256: str | None = None
     judged_at: str
     verdicts: list[Verdict]
     usage: JudgeUsage
@@ -131,14 +132,27 @@ class Calibration:
 
 
 def calibrate(
-    labels: Labels, judgements: Sequence[Judgement], judge_model: str | None = None
+    labels: Labels,
+    judgements: Sequence[Judgement],
+    judge_model: str | None = None,
+    *,
+    prompt_sha256: str | None = None,
+    guidance_sha256: str | None = None,
 ) -> Calibration:
-    """Compare each label with the latest matching verdict (optionally for one judge model)."""
+    """Compare each label with the latest matching verdict.
+
+    Optional filters keep only verdicts from one judge model, and from the current judge
+    prompt and case guidance, so stale judgements count as missing.
+    """
     latest: dict[tuple[str, Criterion], Verdict] = {}
     for judgement in sorted(judgements, key=lambda j: j.judged_at):
         if judgement.case_id != labels.case:
             continue
         if judge_model is not None and judgement.requested_model != judge_model:
+            continue
+        if prompt_sha256 is not None and judgement.prompt_sha256 != prompt_sha256:
+            continue
+        if guidance_sha256 is not None and judgement.guidance_sha256 != guidance_sha256:
             continue
         for verdict in judgement.verdicts:
             latest[(judgement.run_id, verdict.criterion)] = verdict

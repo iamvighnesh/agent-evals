@@ -59,7 +59,7 @@ When the agent's tools or prompt change what a correct answer is, the case gets 
 | Case | Question | Agent versions | Recorded runs |
 | --- | --- | --- | --- |
 | [`hpc-ops-agent/rl-sweep-1-pending`](cases/hpc-ops-agent/rl-sweep-1-pending.yaml) | Why is rl-sweep-1 still pending? | `<0.2.0` | 2 of 2 pass 11 checks |
-| [`hpc-ops-agent/rl-sweep-1-pending-v2`](cases/hpc-ops-agent/rl-sweep-1-pending-v2.yaml) | Why is rl-sweep-1 still pending? | `>=0.2.0` | 4 of 5 pass 11 checks; 4fb35500 (0.2.0) is a known-bad run; 3 runs are held out (labelled before judging, guidance unchanged) |
+| [`hpc-ops-agent/rl-sweep-1-pending-v2`](cases/hpc-ops-agent/rl-sweep-1-pending-v2.yaml) | Why is rl-sweep-1 still pending? | `>=0.2.0` | 7 of 8 pass 11 checks; 4fb35500 (0.2.0) is a known-bad run; two held-out batches of 3 runs |
 
 ## Usage
 
@@ -90,18 +90,25 @@ Each call appends one judgement per run, with the served model, the prompt hash 
 uv run agent-evals calibrate cases/hpc-ops-agent/rl-sweep-1-pending.yaml labels/hpc-ops-agent/rl-sweep-1-pending.yaml judgements/hpc-ops-agent/rl-sweep-1-pending.jsonl --judge-model claude-sonnet-5-5
 ```
 
-The command compares the latest verdict for each run and criterion with the hand label. A missing verdict or a quote not found in the answer counts as a disagreement. It exits with 0 when agreement reaches `--min-agreement` (default 1.0), 1 below it and 2 for invalid input.
+The command compares the latest verdict for each run and criterion with the hand label. Only verdicts recorded with the current judge prompt (`promptSha256`) and the case's current judge guidance (`guidanceSha256`) count, so changing either one means judging again. A missing verdict or a quote not found in the answer counts as a disagreement. It exits with 0 when agreement reaches `--min-agreement` (default 1.0), 1 below it and 2 for invalid input.
 
 ### Known judge errors
 
-CI requires full agreement for case 1 and at least 0.85 for case 1 v2. On the three held-out v2 runs (labelled before judging, guidance unchanged), the judge agreed with 7 of 9 labels:
+CI requires full agreement for case 1 and at least 0.85 for case 1 v2. Case 1 v2 has two held-out batches of three 0.3.0 runs, each labelled before judging.
+
+| Round | Guidance | Held-out agreement | What changed |
+| --- | --- | --- | --- |
+| 1 | As in PR 4 | 7 of 9 | Judge flagged "the cluster data is simulated" as ungrounded, and was inconsistent on "they would fit" (13 GPUs against 8 free) |
+| 2 | Grounding definition excludes notes about the data source; v2 accuracy names the "would fit" wording | 9 of 9, after correcting two labels | Both round 1 errors fixed; on 19f5eb00 the judge caught an unhedged restart cost ("You lose about 4 hours") that the hand label missed |
+
+Remaining disagreements after round 2, from single judge calls:
 
 | Run | Criterion | Human | Judge | Finding |
 | --- | --- | --- | --- | --- |
-| d82d57b0 | grounding | pass | fail | Treats the agent's "the cluster data is simulated" note as an unsupported claim about the cluster |
-| d82d57b0 | accuracy | fail | pass | Misses "can't start either, even though they would fit" (13 GPUs against 8 free), which it caught in 4d65edea |
+| 4fb35500 | accuracy | pass | fail | Over-strict: fails "would each fit in the 8 free GPUs", which the guidance allows |
+| 4d65edea | grounding | pass | fail | Counts the 13-GPU accuracy error again under grounding, quoting an unrelated sentence |
 
-Fixing these means changing the guidance, which needs a fresh set of held-out runs to test.
+Both appeared after the round 2 change on runs the change was not aimed at. Further guidance changes need a fresh held-out batch.
 
 ### Schema
 

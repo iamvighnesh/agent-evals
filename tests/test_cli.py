@@ -5,9 +5,16 @@ from pathlib import Path
 import pytest
 
 from agent_evals import __version__
-from agent_evals.case import Case, Criterion
+from agent_evals.case import Case, Criterion, load_case
 from agent_evals.cli import main
-from agent_evals.judge import PROMPT_SHA256, Ask, Effort, JudgeError, JudgeOutput
+from agent_evals.judge import (
+    PROMPT_SHA256,
+    Ask,
+    Effort,
+    JudgeError,
+    JudgeOutput,
+    guidance_sha256,
+)
 from agent_evals.judgements import (
     Judgement,
     JudgeUsage,
@@ -147,6 +154,7 @@ def test_calibrate_passes_when_the_judge_agrees_with_every_label(
                 requested_model="claude-sonnet-5-5",
                 effort="high",
                 prompt_sha256=PROMPT_SHA256,
+                guidance_sha256=guidance_sha256(load_case(CASE_1)),
                 judged_at="2026-12-16T19:00:00Z",
                 verdicts=verdicts,
                 usage=JudgeUsage(input_tokens=1, output_tokens=1),
@@ -183,3 +191,30 @@ def test_calibrate_rejects_labels_for_another_case(
 
     assert main(["calibrate", str(CASE_1), str(labels), str(out)]) == 2
     assert "labels are for other/case" in capsys.readouterr().err
+
+
+def test_calibrate_ignores_judgements_from_older_guidance(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    out = tmp_path / "judgements.jsonl"
+    for run in load_runs(CASE_1_RUNS)[:2]:
+        append_judgement(
+            out,
+            Judgement(
+                case_id="hpc-ops-agent/rl-sweep-1-pending",
+                run_id=run.run_id,
+                judge_model="claude-sonnet-5-5",
+                requested_model="claude-sonnet-5-5",
+                effort="high",
+                prompt_sha256=PROMPT_SHA256,
+                guidance_sha256="0" * 64,
+                judged_at="2026-12-16T19:00:00Z",
+                verdicts=[],
+                usage=JudgeUsage(input_tokens=1, output_tokens=1),
+            ),
+        )
+
+    assert main(["calibrate", str(CASE_1), str(CASE_1_LABELS), str(out)]) == 1
+    out_text = capsys.readouterr().out
+    assert "judge agrees with 0 of 4 labels" in out_text
+    assert "re-run agent-evals judge" in out_text
