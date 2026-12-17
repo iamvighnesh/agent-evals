@@ -55,6 +55,12 @@ def build_parser() -> argparse.ArgumentParser:
     judge.add_argument("--run-id", help="judge only this run")
     judge.add_argument("--model", default=DEFAULT_JUDGE_MODEL, help="Claude model id")
     judge.add_argument("--effort", default=DEFAULT_JUDGE_EFFORT, choices=get_args(Effort.__value__))
+    judge.add_argument(
+        "--samples",
+        type=int,
+        default=1,
+        help="judge each run this many times; calibrate takes the majority (default: 1)",
+    )
 
     cal = commands.add_parser("calibrate", help="compare recorded verdicts with hand labels")
     cal.add_argument("case", type=Path, help="case file (YAML)")
@@ -136,25 +142,34 @@ def _judge(args: argparse.Namespace) -> int:
         print(f"agent-evals: {err}", file=sys.stderr)
         return 2
 
+    if args.samples < 1:
+        print("agent-evals: --samples must be at least 1", file=sys.stderr)
+        return 2
+
     ask = anthropic_ask(args.model, args.effort)
+    judged = 0
     for run in selected:
-        try:
-            judgement = judge_run(case, run, ask, requested_model=args.model, effort=args.effort)
-        except (JudgeError, anthropic.AnthropicError) as err:
-            print(f"agent-evals: judging run {run.run_id} failed: {err}", file=sys.stderr)
-            return 2
-        append_judgement(args.out, judgement)
-        verdicts = ", ".join(
-            f"{v.criterion} {'pass' if v.passed else 'FAIL'}"
-            + ("" if v.evidence_found else " (quote not found)")
-            for v in judgement.verdicts
-        )
-        usage = judgement.usage
-        print(
-            f"{run.run_id} ({judgement.judge_model}): {verdicts}; "
-            f"{usage.input_tokens} input and {usage.output_tokens} output tokens"
-        )
-    print(f"agent-evals: {len(selected)} judgements appended to {args.out}")
+        for _ in range(args.samples):
+            try:
+                judgement = judge_run(
+                    case, run, ask, requested_model=args.model, effort=args.effort
+                )
+            except (JudgeError, anthropic.AnthropicError) as err:
+                print(f"agent-evals: judging run {run.run_id} failed: {err}", file=sys.stderr)
+                return 2
+            append_judgement(args.out, judgement)
+            judged += 1
+            verdicts = ", ".join(
+                f"{v.criterion} {'pass' if v.passed else 'FAIL'}"
+                + ("" if v.evidence_found else " (quote not found)")
+                for v in judgement.verdicts
+            )
+            usage = judgement.usage
+            print(
+                f"{run.run_id} ({judgement.judge_model}): {verdicts}; "
+                f"{usage.input_tokens} input and {usage.output_tokens} output tokens"
+            )
+    print(f"agent-evals: {judged} judgements appended to {args.out}")
     return 0
 
 
@@ -183,22 +198,26 @@ def _calibrate(args: argparse.Namespace) -> int:
 
 def _print_calibration(result: Calibration) -> None:
     for comparison in result.comparisons:
-        label, verdict = comparison.label, comparison.verdict
+        label, example = comparison.label, comparison.example
         human = "pass" if label.passed else "fail"
-        judged = "-" if verdict is None else ("pass" if verdict.passed else "fail")
+        votes = [("pass" if v.passed else "fail") for v in comparison.verdicts]
+        judged = ", ".join(votes) if votes else "-"
+        flag = "" if comparison.stable else "  (samples disagree)"
         print(
             f"  {comparison.outcome:<9} {label.run[:8]} {label.criterion:<16} "
-            f"human {human}, judge {judged}"
+            f"human {human}, judge {judged}{flag}"
         )
-        if verdict is not None and comparison.outcome != "agree":
-            print(f"            judge quoted: {verdict.evidence!r}")
-            print(f"            judge reason: {verdict.reason}")
+        if example is not None and comparison.outcome != "agree":
+            print(f"            judge quoted: {example.evidence!r}")
+            print(f"            judge reason: {example.reason}")
     if any(c.outcome == "missing" for c in result.comparisons):
         print(
             "missing verdicts: re-run agent-evals judge for those runs "
             "(verdicts from another judge prompt or case guidance are ignored)"
         )
+    samples = sum(len(c.verdicts) for c in result.comparisons)
     agreed = sum(c.outcome == "agree" for c in result.comparisons)
     print(
-        f"judge agrees with {agreed} of {len(result.comparisons)} labels ({result.agreement:.0%})"
+        f"judge agrees with {agreed} of {len(result.comparisons)} labels ({result.agreement:.0%}) "
+        f"by majority of {samples} verdicts; {len(result.unstable)} labels with disagreeing samples"
     )

@@ -103,20 +103,50 @@ def load_labels(path: Path) -> Labels:
 type Outcome = Literal["agree", "disagree", "bad-quote", "missing"]
 
 
+def _sample_outcome(label: Label, verdict: Verdict) -> Outcome:
+    if not verdict.evidence_found:
+        return "bad-quote"
+    return "agree" if verdict.passed == label.passed else "disagree"
+
+
 @dataclass(frozen=True, slots=True)
 class Comparison:
-    """One hand label next to the judge's verdict for the same run and criterion."""
+    """One hand label next to every judge verdict (sample) for the same run and criterion."""
 
     label: Label
-    verdict: Verdict | None
+    verdicts: tuple[Verdict, ...]
+
+    @property
+    def samples(self) -> tuple[Outcome, ...]:
+        return tuple(_sample_outcome(self.label, v) for v in self.verdicts)
+
+    @property
+    def agreeing(self) -> int:
+        return self.samples.count("agree")
 
     @property
     def outcome(self) -> Outcome:
-        if self.verdict is None:
+        """Majority vote: agree when more than half the samples agree with the label."""
+        if not self.verdicts:
             return "missing"
-        if not self.verdict.evidence_found:
+        if self.agreeing * 2 > len(self.verdicts):
+            return "agree"
+        if self.samples.count("bad-quote") > self.samples.count("disagree"):
             return "bad-quote"
-        return "agree" if self.verdict.passed == self.label.passed else "disagree"
+        return "disagree"
+
+    @property
+    def stable(self) -> bool:
+        """True when every sample has the same outcome."""
+        return len(set(self.samples)) <= 1
+
+    @property
+    def example(self) -> Verdict | None:
+        """A verdict that shows the outcome: the first one that matches it, else the last."""
+        for verdict, sample in zip(self.verdicts, self.samples, strict=True):
+            if sample == self.outcome:
+                return verdict
+        return self.verdicts[-1] if self.verdicts else None
 
 
 @dataclass(frozen=True, slots=True)
@@ -126,9 +156,14 @@ class Calibration:
 
     @property
     def agreement(self) -> float:
-        """Share of labels the judge agrees with; missing verdicts and bad quotes count against."""
+        """Share of labels the judge agrees with by majority; missing and bad quotes count."""
         agreed = sum(c.outcome == "agree" for c in self.comparisons)
         return agreed / len(self.comparisons)
+
+    @property
+    def unstable(self) -> tuple[Comparison, ...]:
+        """Labels whose samples do not all give the same outcome."""
+        return tuple(c for c in self.comparisons if not c.stable)
 
 
 def calibrate(
@@ -139,12 +174,12 @@ def calibrate(
     prompt_sha256: str | None = None,
     guidance_sha256: str | None = None,
 ) -> Calibration:
-    """Compare each label with the latest matching verdict.
+    """Compare each label with every matching verdict, combined by majority vote.
 
     Optional filters keep only verdicts from one judge model, and from the current judge
     prompt and case guidance, so stale judgements count as missing.
     """
-    latest: dict[tuple[str, Criterion], Verdict] = {}
+    samples: dict[tuple[str, Criterion], list[Verdict]] = {}
     for judgement in sorted(judgements, key=lambda j: j.judged_at):
         if judgement.case_id != labels.case:
             continue
@@ -155,10 +190,11 @@ def calibrate(
         if guidance_sha256 is not None and judgement.guidance_sha256 != guidance_sha256:
             continue
         for verdict in judgement.verdicts:
-            latest[(judgement.run_id, verdict.criterion)] = verdict
+            samples.setdefault((judgement.run_id, verdict.criterion), []).append(verdict)
     return Calibration(
         judge_model,
         tuple(
-            Comparison(label, latest.get((label.run, label.criterion))) for label in labels.labels
+            Comparison(label, tuple(samples.get((label.run, label.criterion), [])))
+            for label in labels.labels
         ),
     )
