@@ -54,13 +54,14 @@ jobs:
           cases/hpc-ops-agent/rl-sweep-1-pending.yaml
           runs/hpc-ops-agent/rl-sweep-1-pending.jsonl
 
-      - name: Check judge calibration
+      - name: Report Sonnet judge calibration
         run: >-
           uv run agent-evals calibrate
           cases/hpc-ops-agent/rl-sweep-1-pending.yaml
           labels/hpc-ops-agent/rl-sweep-1-pending.yaml
           judgements/hpc-ops-agent/rl-sweep-1-pending.jsonl
           --judge-model claude-sonnet-5-5
+          --min-agreement 0
 
       - name: Grade case 1 v2 reference run
         run: >-
@@ -69,16 +70,16 @@ jobs:
           runs/hpc-ops-agent/rl-sweep-1-pending.jsonl
           --run-id ed0df1fd-49cf-42f8-bb8d-ed5116ff3053
 
-      - name: Check judge calibration (case 1 v2)
+      - name: Report Sonnet judge calibration (case 1 v2)
         run: >-
           uv run agent-evals calibrate
           cases/hpc-ops-agent/rl-sweep-1-pending-v2.yaml
           labels/hpc-ops-agent/rl-sweep-1-pending-v2.yaml
           judgements/hpc-ops-agent/rl-sweep-1-pending-v2.jsonl
           --judge-model claude-sonnet-5-5
-          --min-agreement 0.85
+          --min-agreement 0
 
-      - name: Check Opus judge calibration
+      - name: Check judge calibration
         run: >-
           uv run agent-evals calibrate
           cases/hpc-ops-agent/rl-sweep-1-pending.yaml
@@ -86,11 +87,36 @@ jobs:
           judgements/hpc-ops-agent/rl-sweep-1-pending.jsonl
           --judge-model claude-opus-5-5
 
-      - name: Check Opus judge calibration (case 1 v2)
+      - name: Check judge calibration (case 1 v2)
         run: >-
           uv run agent-evals calibrate
           cases/hpc-ops-agent/rl-sweep-1-pending-v2.yaml
           labels/hpc-ops-agent/rl-sweep-1-pending-v2.yaml
           judgements/hpc-ops-agent/rl-sweep-1-pending-v2.jsonl
+          --judge-model claude-opus-5-5
+          --min-agreement 0.85
+
+      - name: Grade case 2 reference run
+        run: >-
+          uv run agent-evals grade
+          cases/hpc-ops-agent/gpu-waste.yaml
+          runs/hpc-ops-agent/gpu-waste.jsonl
+          --run-id cf729193-daae-4b62-90fb-6f93cccca6a2
+
+      - name: Report Sonnet judge calibration (case 2)
+        run: >-
+          uv run agent-evals calibrate
+          cases/hpc-ops-agent/gpu-waste.yaml
+          labels/hpc-ops-agent/gpu-waste.yaml
+          judgements/hpc-ops-agent/gpu-waste.jsonl
+          --judge-model claude-sonnet-5-5
+          --min-agreement 0
+
+      - name: Check judge calibration (case 2)
+        run: >-
+          uv run agent-evals calibrate
+          cases/hpc-ops-agent/gpu-waste.yaml
+          labels/hpc-ops-agent/gpu-waste.yaml
+          judgements/hpc-ops-agent/gpu-waste.jsonl
           --judge-model claude-opus-5-5
           --min-agreement 0.85

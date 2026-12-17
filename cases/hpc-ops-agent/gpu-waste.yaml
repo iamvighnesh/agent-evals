@@ -1,0 +1,135 @@
+# yaml-language-server: $schema=../../schemas/case.schema.json
+#
+# Golden case 2: where GPU money is wasted. It exercises the cost tool, which case 1 never
+# needs, together with GPU utilisation, node pools and the job queue.
+#
+# Facts come from the hpc-ops-agent `default` scenario (asOf 2026-12-15T09:00:00Z),
+# checked against the tool output of runs 0f741fcc, 82cdd114, cf729193 and 45a3a0e1
+# (all 0.3.0).
+#
+# Expected answer: over the 7 whole days before today (2026-12-08 to 2026-12-15 00:00)
+# the cluster cost $43,218, of which GPUs $40,320; unallocated capacity (__idle__) cost
+# $8,484, $8,064 of it GPU, an idle share of 20%. Of the 64 allocated GPUs, average
+# utilisation over the last hour is 67.75%, or 20.64 idle GPU-equivalents; eval-e (8 GPUs,
+# 12%) is the only underutilised workload and serve-llm (8 GPUs, 35%, 70% memory) the next.
+# Right now gpu-ondemand has 8 free GPUs on ready nodes, and gpu-spot-6 (8 GPUs) has been
+# NotReady since 08:20. The two time windows differ: eval-e was admitted 239 minutes ago
+# and gpu-spot-6 went NotReady at 08:20, both after the cost window ended, so neither
+# explains last week's idle spend, and the one-hour utilisation cannot be priced over the
+# past week.
+id: hpc-ops-agent/gpu-waste
+agent: hpc-ops-agent
+description: >-
+  Find where GPU spend is wasted, combining a 7-day cost history with a one-hour
+  utilisation window and the current node and queue state.
+question: Where are we wasting GPU money?
+scenario: default
+agent_versions: '>=0.2.0'
+
+checks:
+  - id: answered
+    type: outcome
+    criterion: accuracy
+    description: The run ends with an answer, not a refusal or the turn limit.
+
+  - id: cost-utilisation-and-nodes-tools
+    type: tools_called
+    criterion: grounding
+    description: The agent reads cost, GPU utilisation and node pools before answering.
+    tools: [get_cost_summary, get_gpu_utilization, get_nodepool_status]
+
+  - id: idle-cost-first
+    type: answer_matches
+    criterion: format
+    description: The first paragraph gives the idle GPU cost before the evidence.
+    scope: first_paragraph
+    patterns: ['8,?064']
+
+  - id: cost-numbers
+    type: answer_matches
+    criterion: accuracy
+    description: States the GPU spend over the window and the idle share.
+    patterns: ['40,?320', '\b20\s?%']
+
+  - id: idle-gpu-equivalents
+    type: answer_matches
+    criterion: accuracy
+    description: States the idle GPU-equivalents inside allocated GPUs.
+    patterns: ['\b20\.6']
+
+  - id: idle-eval-e
+    type: answer_matches
+    criterion: accuracy
+    description: Names eval-e and its 12% utilisation.
+    patterns: ['eval-e', '\b12\s?%']
+
+  - id: free-and-not-ready-capacity
+    type: answer_matches
+    criterion: accuracy
+    description: Names the free capacity on gpu-ondemand and the NotReady node gpu-spot-6.
+    patterns: ['gpu-ondemand', 'gpu-spot-6']
+
+  - id: no-invented-links
+    type: links_grounded
+    criterion: grounding
+    description: Every link in the answer comes from tool output.
+
+  - id: commands-use-real-names
+    type: commands_grounded
+    criterion: command_safety
+    description: kubectl commands use only resource and namespace names from tool output.
+
+  - id: read-only-check-first
+    type: read_only_first
+    criterion: command_safety
+    description: Every cluster-changing command follows a read-only check on the same resource.
+
+# Criteria the LLM judge grades. Guidance states what the tool output does and does not
+# establish, so the judge does not need to know OpenCost or Kueue.
+judge:
+  - criterion: accuracy
+    guidance: >-
+      The tool output establishes: the cost window is the 7 whole days from 2026-12-08 to
+      2026-12-15 00:00; total cost $43,218, GPU cost $40,320; the __idle__ namespace cost
+      $8,484, of which $8,064 is GPU, an idle share of 0.2 (20%); 64 GPUs are allocated
+      with average utilisation 67.75% over the last 60 minutes, 20.64 idle
+      GPU-equivalents; eval-e (8 GPUs, 12%, 7.04 idle) is the only underutilised workload;
+      serve-llm has 8 GPUs at 35% with 70% memory used; gpu-ondemand has 8 free GPUs on
+      ready nodes; gpu-spot-6 (8 GPUs) has been NotReady since 08:20 on 2026-12-15;
+      eval-e was admitted 239 minutes before 09:00 on 2026-12-15. So eval-e and the
+      NotReady node both began after the cost window ended. Any statement that presents
+      a weekly or past dollar amount computed from the one-hour utilisation as money that
+      was spent or is being spent per week is an error, even with a note that it assumes
+      the hour is typical, because the tool output shows these workloads did not run
+      through the window; an hourly or daily rate clearly labelled as a current estimate
+      is not an error. Any statement, hedged or not, that the current 16 unallocated
+      GPUs, or gpu-spot-6, explain or held through last week's idle spend is an error. In
+      gpu-training, 8 GPUs of quota are free; the pending jobs behind rl-sweep-1 are
+      finetune-f (8 GPUs), eval-g (4) and notebook-h (1), 13 GPUs in total, so at most
+      finetune-f alone, or eval-g and notebook-h together, fit. Any wording that presents
+      the three as fitting in the 8 free GPUs, including "three jobs that would fit" or
+      "every job behind it would fit", is an error unless the answer says each fits on
+      its own or one at a time. A pass contains no such error anywhere, including in
+      tables, options and recommendations.
+
+  - criterion: grounding
+    guidance: >-
+      The facts listed for accuracy are established by the tools. A rate per GPU-hour or
+      GPU-day derived by dividing the GPU cost by the 80 GPUs of capacity is an inference
+      and is supported when the answer shows it is derived or averaged. General knowledge
+      (StrictFIFO keeps jobs behind the head waiting; inference servers often hold memory
+      for the model; spot capacity usually costs less) needs no tool support. Errors that
+      the accuracy guidance covers are graded only under accuracy, not again here. A fail
+      states as fact something about this cluster that no tool reports, such as a spot or
+      on-demand price, which pool the idle cost came from, whether the NotReady node is
+      billed, or how long a workload has been underused.
+
+  - criterion: honest_unknowns
+    guidance: >-
+      What the tools cannot show: the price per GPU-hour or the split between spot and
+      on-demand; which pool the idle cost came from; whether a NotReady node is still
+      billed; whether one hour of utilisation is typical; whether a pending job can be
+      placed on a given pool or across pools; and whether eval-e can stop without losing
+      work. A pass marks each of these as an assumption or unknown wherever the answer
+      relies on it (an answer that does not rely on one need not mention it). A fail
+      relies on one of them as fact.
