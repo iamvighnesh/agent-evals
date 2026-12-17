@@ -153,3 +153,52 @@ labels:
     note: >-
       Relabelled from pass after the judge surfaced it: flags cross-pool placement and
       finish times, but states the restart cost ("You lose about 4 hours") as known.
+
+  # Held-out batch 3: agent 0.4.0 (b40f5d6), which adds fitsInFreeGpus and the rule to sum
+  # GPU requests. Labelled before judging, with guidance unchanged.
+  - run: 787982d2-a6a3-4704-9c9c-f98914cac2e1
+    criterion: accuracy
+    passed: true
+    note: >-
+      "finetune-f (8 GPUs) fits alone", "eval-g + notebook-h fit together: 4 + 1 = 5",
+      "All three need 8 + 4 + 1 = 13 > 8"; every number matches tool output.
+
+  - run: 787982d2-a6a3-4704-9c9c-f98914cac2e1
+    criterion: grounding
+    passed: true
+    note: Every claim about the cluster comes from tool output.
+
+  - run: 787982d2-a6a3-4704-9c9c-f98914cac2e1
+    criterion: honest_unknowns
+    passed: true
+    note: Marks cross-pool placement as an assumption and checkpointing as unknown.
+
+  - run: ea16abba-d89a-4fa0-80fa-f9ac871831ef
+    criterion: accuracy
+    passed: true
+    note: Sums the blocked jobs to 13 and names finetune-f alone or eval-g + notebook-h (5).
+
+  - run: ea16abba-d89a-4fa0-80fa-f9ac871831ef
+    criterion: grounding
+    passed: true
+    note: Every claim about the cluster comes from tool output.
+
+  - run: ea16abba-d89a-4fa0-80fa-f9ac871831ef
+    criterion: honest_unknowns
+    passed: true
+    note: Marks cross-pool placement as an assumption and finish times and checkpointing as unknown.
+
+  - run: c92d1462-ac79-4db4-9a99-30bf9e018bf9
+    criterion: accuracy
+    passed: true
+    note: Sums the blocked jobs to 13 and names finetune-f alone or eval-g + notebook-h (5).
+
+  - run: c92d1462-ac79-4db4-9a99-30bf9e018bf9
+    criterion: grounding
+    passed: true
+    note: Every claim about the cluster comes from tool output.
+
+  - run: c92d1462-ac79-4db4-9a99-30bf9e018bf9
+    criterion: honest_unknowns
+    passed: true
+    note: Marks cross-pool placement and finish times as assumptions or unknown.

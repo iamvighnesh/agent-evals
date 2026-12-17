@@ -20,6 +20,9 @@ def test_each_case_version_grades_only_the_runs_it_covers() -> None:
         "ca496927",
         "5d81a16f",
         "19f5eb00",
+        "787982d2",
+        "ea16abba",
+        "c92d1462",
     ]
 
 
