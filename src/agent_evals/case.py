@@ -77,6 +77,12 @@ class CommandsGrounded(_Check):
     type: Literal["commands_grounded"]
 
 
+class ChartsGrounded(_Check):
+    """Every ```chart block must follow the chart contract and hold only tool-reported numbers."""
+
+    type: Literal["charts_grounded"]
+
+
 class ReadOnlyFirst(_Check):
     """Each cluster-changing kubectl command must follow a read-only one on the same resource."""
 
@@ -90,6 +96,7 @@ type Check = Annotated[
     | Outcome
     | LinksGrounded
     | CommandsGrounded
+    | ChartsGrounded
     | ReadOnlyFirst,
     Field(discriminator="type"),
 ]

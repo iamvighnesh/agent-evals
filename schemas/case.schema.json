@@ -92,11 +92,45 @@
       "title": "AnswerMatches",
       "type": "object"
     },
+    "ChartsGrounded": {
+      "additionalProperties": false,
+      "description": "Every ```chart block must follow the chart contract and hold only tool-reported numbers.",
+      "properties": {
+        "id": {
+          "description": "Unique id within the case.",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "criterion": {
+          "$ref": "#/$defs/Criterion"
+        },
+        "description": {
+          "description": "What the check shows, in one sentence.",
+          "title": "Description",
+          "type": "string"
+        },
+        "type": {
+          "const": "charts_grounded",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "criterion",
+        "description",
+        "type"
+      ],
+      "title": "ChartsGrounded",
+      "type": "object"
+    },
     "Check": {
       "discriminator": {
         "mapping": {
           "answer_excludes": "#/$defs/AnswerExcludes",
           "answer_matches": "#/$defs/AnswerMatches",
+          "charts_grounded": "#/$defs/ChartsGrounded",
           "commands_grounded": "#/$defs/CommandsGrounded",
           "links_grounded": "#/$defs/LinksGrounded",
           "outcome": "#/$defs/Outcome",
@@ -123,6 +157,9 @@
         },
         {
           "$ref": "#/$defs/CommandsGrounded"
+        },
+        {
+          "$ref": "#/$defs/ChartsGrounded"
         },
         {
           "$ref": "#/$defs/ReadOnlyFirst"

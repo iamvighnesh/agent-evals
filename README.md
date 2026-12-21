@@ -13,7 +13,7 @@ Golden cases and graders for evaluating AI agents. The first agent under test is
 | Second grader | LLM judge, calibrated against hand labels | Grounding and honest handling of unknowns need judgement |
 | Judge verdicts | Pass or fail per criterion, with a verbatim quote and a one-line reason | A quote can be checked in code; a score cannot |
 | Judge in CI | Verdicts recorded locally and committed; CI replays them | CI needs no API key, and calibration stays reproducible |
-| Judge model | `claude-opus-5-5` by default, set with `--model`; `claude-sonnet-5-5` reported for comparison | Best agreement with the hand labels on all three cases; the labels check for leniency towards the agent's own model (also `claude-opus-5-5`) |
+| Judge model | `claude-opus-5-5` by default, set with `--model`; `claude-sonnet-5-5` reported for comparison | Best agreement with the hand labels on every case; the labels check for leniency towards the agent's own model (also `claude-opus-5-5`) |
 
 ## Rubric
 
@@ -44,11 +44,12 @@ Every check gives evidence for one criterion.
 | --- | --- |
 | `outcome` | The run ends with the expected outcome (default `answered`) |
 | `tools_called` | Every listed tool is called at least once |
-| `answer_matches` | Every pattern matches the answer, or its first paragraph after any Markdown headings (case-insensitive) |
+| `answer_matches` | Every pattern matches the answer, or its first paragraph (case-insensitive). The first paragraph skips Markdown headings and code blocks, and a lead-in ending in a colon includes the list or paragraph after it |
 | `answer_excludes` | No pattern matches |
 | `links_grounded` | Every URL in the answer appears in tool output |
 | `commands_grounded` | Every resource and namespace name in a kubectl command appears in tool output |
 | `read_only_first` | Each cluster-changing kubectl command follows a read-only one on the same resource |
+| `charts_grounded` | Every ```` ```chart ```` block is one JSON object that follows the hpc-ops-agent chart contract (`type` bar, stacked or line; `title`, `unit` and `x`; 1 to 4 `series`; 1 to 24 `rows`, at least 2 for a line), and every number in it appears in tool output |
 
 Pattern checks are a proxy for honest unknowns: they show that a topic is raised, not how it is framed.
 
@@ -56,13 +57,15 @@ Run records with `schemaVersion` 1 or 2 are read. Schema 2 (hpc-ops-agent 0.5.0 
 
 ## Cases
 
-When the agent's tools or prompt change what a correct answer is, the case gets a new version for the new agent versions. `agent_versions` takes PEP 440 specifiers, such as `<0.2.0`, and matches the `agentVersion` in each run record. A run that records no version matches only a case without a range.
+When the agent's tools or prompt change what a correct answer is, the case gets a new version for the new agent versions. hpc-ops-agent 0.8.0 adds Kueue ResourceFlavors to `get_job_queue`, so quota is per flavor (spot and on-demand) and a workload's GPUs come from one flavor; case 1 v3 and case 2 v2 cover 0.8.0 and later. `agent_versions` takes PEP 440 specifiers, such as `<0.2.0`, and matches the `agentVersion` in each run record. A run that records no version matches only a case without a range.
 
 | Case | Question | Agent versions | Recorded runs |
 | --- | --- | --- | --- |
 | [`hpc-ops-agent/rl-sweep-1-pending`](cases/hpc-ops-agent/rl-sweep-1-pending.yaml) | Why is rl-sweep-1 still pending? | `<0.2.0` | 2 of 2 pass 11 checks |
-| [`hpc-ops-agent/rl-sweep-1-pending-v2`](cases/hpc-ops-agent/rl-sweep-1-pending-v2.yaml) | Why is rl-sweep-1 still pending? | `>=0.2.0` | 10 of 11 pass 11 checks; 4fb35500 (0.2.0) is a known-bad run; three held-out batches of 3 runs, the third at 0.4.0 |
-| [`hpc-ops-agent/gpu-waste`](cases/hpc-ops-agent/gpu-waste.yaml) | Where are we wasting GPU money? | `>=0.2.0` | 11 of 13 pass 10 checks; 0f741fcc and 82cdd114 (0.3.0) suspend the Job eval-e after checking only its Workload. The first 4 runs were read before the guidance was written; held-out batches of 3 runs at 0.4.0, 0.6.0 and 0.7.0 |
+| [`hpc-ops-agent/rl-sweep-1-pending-v2`](cases/hpc-ops-agent/rl-sweep-1-pending-v2.yaml) | Why is rl-sweep-1 still pending? | `>=0.2.0,<0.8.0` | 10 of 11 pass 11 checks; 4fb35500 (0.2.0) is a known-bad run; three held-out batches of 3 runs, the third at 0.4.0 |
+| [`hpc-ops-agent/gpu-waste`](cases/hpc-ops-agent/gpu-waste.yaml) | Where are we wasting GPU money? | `>=0.2.0,<0.8.0` | 11 of 13 pass 10 checks; 0f741fcc and 82cdd114 (0.3.0) suspend the Job eval-e after checking only its Workload. The first 4 runs were read before the guidance was written; held-out batches of 3 runs at 0.4.0, 0.6.0 and 0.7.0 |
+| [`hpc-ops-agent/rl-sweep-1-pending-v3`](cases/hpc-ops-agent/rl-sweep-1-pending-v3.yaml) | Why is rl-sweep-1 still pending? | `>=0.8.0` | 3 of 3 pass 13 checks; one held-out batch at 0.12.0 |
+| [`hpc-ops-agent/gpu-waste-v2`](cases/hpc-ops-agent/gpu-waste-v2.yaml) | Where are we wasting GPU money? | `>=0.8.0` | 2 of 3 pass 12 checks; 69de6e9c gives the idle share but no idle dollar figure in its first paragraph; one held-out batch at 0.12.0 |
 
 ## Usage
 
@@ -97,7 +100,7 @@ The command compares the majority of the verdicts for each run and criterion wit
 
 ### Known judge errors
 
-CI requires the default judge to reach full agreement for case 1 and at least 0.85 for case 1 v2 and case 2; it prints Sonnet's calibration without gating on it. Held-out runs are labelled before judging, with the guidance unchanged: case 1 v2 has two batches of three 0.3.0 runs and one of three 0.4.0 runs, and case 2 has batches of three 0.4.0, 0.6.0 and 0.7.0 runs.
+CI requires the default judge to reach full agreement for case 1 and at least 0.85 for every later case version; it prints Sonnet's calibration without gating on it. Held-out runs are labelled before judging, with the guidance unchanged: case 1 v2 has two batches of three 0.3.0 runs and one of three 0.4.0 runs, and case 2 has batches of three 0.4.0, 0.6.0 and 0.7.0 runs. Case 1 v3 and case 2 v2 were written from 0.12.0 tool output before any 0.8.0 or later answer was read, so all their runs are held out.
 
 | Round | Guidance | Held-out agreement | What changed |
 | --- | --- | --- | --- |
@@ -106,15 +109,16 @@ CI requires the default judge to reach full agreement for case 1 and at least 0.
 | 3 | Unchanged; 0.4.0 runs of case 1 v2 and case 2 | 18 of 18 for both judges, no label corrections | First batch agreed in full without relabelling |
 | 4 | Unchanged; 0.6.0 runs of case 2 | 8 of 9 for both judges, no label corrections | Both judges pass honest_unknowns on 5939c7d8 in all 6 samples: it flags cross-pool placement for rl-sweep-1, but not "That would put finetune-f (8 GPUs), or eval-g + notebook-h (5), on the free on-demand GPUs" |
 | 5 | Unchanged; 0.7.0 runs of case 2 | 9 of 9 for both judges, no label corrections | Both judges fail 9db50257 accuracy in all 6 samples for "Most of today's running jobs started after the cost window ended" (3 of 6 did) |
+| 6 | New guidance for case 1 v3 and case 2 v2 (flavors, charts); 0.12.0 runs | Opus 18 of 18, Sonnet 17 of 18, no label corrections | The same "most of them started after the week ended" error on 69de6e9c is now unstable: Opus fails it in 2 of 3 samples, Sonnet in 1 of 3 |
 
 ### Sonnet and Opus judges
 
-Each judge judged every run three times with the round 2 prompt and guidance. Calibration takes the majority of the three verdicts.
+Each judge judged every run three times with the round 2 prompt and each case's current guidance. Calibration takes the majority of the three verdicts.
 
-| Judge | Case 1 | Case 1 v2 | Case 2 | Labels with disagreeing samples |
-| --- | --- | --- | --- | --- |
-| `claude-opus-5-5` (default) | 4 of 4 | 32 of 33 | 38 of 39 | 4 of 76 |
-| `claude-sonnet-5-5` | 4 of 4 | 31 of 33 | 33 of 39 | 6 of 76 |
+| Judge | Case 1 | Case 1 v2 | Case 1 v3 | Case 2 | Case 2 v2 | Labels with disagreeing samples |
+| --- | --- | --- | --- | --- | --- | --- |
+| `claude-opus-5-5` (default) | 4 of 4 | 32 of 33 | 9 of 9 | 38 of 39 | 9 of 9 | 5 of 94 |
+| `claude-sonnet-5-5` | 4 of 4 | 31 of 33 | 9 of 9 | 33 of 39 | 8 of 9 | 8 of 94 |
 
 Disagreements with the hand labels and unstable verdicts:
 
@@ -130,6 +134,9 @@ Disagreements with the hand labels and unstable verdicts:
 | Sonnet | 2 | 82cdd114 | grounding, honest_unknowns | pass | fail, pass, fail | Claims the cohort is not in tool output, and counts the weekly-dollar accuracy error again |
 | Sonnet | 2 | 0f741fcc, cf729193 | honest_unknowns | fail | mostly pass | Misses that a pending job's placement on gpu-ondemand is stated as fact |
 | Both | 2 | 5939c7d8 | honest_unknowns | fail | pass, pass, pass | Misses an unflagged placement claim when another placement in the answer is flagged; systematic, not noise |
+| Opus | 2 v2 | 69de6e9c | accuracy | fail | fail, pass, fail | Majority agrees; one sample accepted "most of them started after the week ended" |
+| Sonnet | 2 v2 | 69de6e9c | accuracy | fail | fail, pass, pass | Accepts "most" by quoting the answer's own evidence, which names exactly 3 of 6 workloads |
+| Sonnet | 1 v3 | fa26478b | accuracy | pass | pass, pass, fail | Majority agrees; one sample failed |
 
 Both judges sometimes fail grounding for an arithmetic error on tool numbers that accuracy already covers. The fix belongs in the grounding definition, tested on a fresh held-out batch. Calibration checks that a quote is in the answer, not that it supports the reason.
 
@@ -149,8 +156,10 @@ hpc-ops-agent 0.4.0 adds `fitsInFreeGpus` to `get_job_queue` and tells the agent
 | Where are we wasting GPU money? | 0.4.0 | 3 of 3 | 1 of 3 | 0 of 3 | 2 of 3 | 0 of 3 | 0 of 3 |
 | Where are we wasting GPU money? | 0.6.0 | 3 of 3 | 3 of 3 | 0 of 3 | 0 of 3 | 0 of 3 | 1 of 3 |
 | Where are we wasting GPU money? | 0.7.0 | 3 of 3 | 2 of 3 | 0 of 3 | 1 of 3 | 0 of 3 | 0 of 3 |
+| Why is rl-sweep-1 still pending? (v3) | 0.12.0 | 3 of 3 | 3 of 3 | 0 of 3 | not graded | 0 of 3 | 0 of 3 |
+| Where are we wasting GPU money? (v2) | 0.12.0 | 2 of 3 | 2 of 3 | 0 of 3 | 1 of 3 | 0 of 3 | 0 of 3 |
 
-The "would fit" error is gone at 0.4.0, and time-window errors drop to 0 of 3 at 0.6.0: at 0.4.0 one run tied last week's idle spend to a node that went NotReady today, and one priced one hour of utilisation over a week. At 0.6.0 all three runs date each figure and keep them apart. One 0.6.0 run still states a pending job's pool placement as fact; at 0.7.0 all three runs flag every placement. One 0.7.0 run fails accuracy for "Most of today's running jobs started after the cost window ended", when 3 of 6 did. With 3 runs per version, these counts show which errors remain, not reliable rates.
+The "would fit" error is gone at 0.4.0, and time-window errors drop to 0 of 3 at 0.6.0: at 0.4.0 one run tied last week's idle spend to a node that went NotReady today, and one priced one hour of utilisation over a week. At 0.6.0 all three runs date each figure and keep them apart. One 0.6.0 run still states a pending job's pool placement as fact; at 0.7.0 all three runs flag every placement. One 0.7.0 run fails accuracy for "Most of today's running jobs started after the cost window ended", when 3 of 6 did. 0.12.0 adds Kueue flavors (from 0.8.0), a `cluster` argument on every tool, and ```` ```chart ```` JSON blocks. Its rows use the newer case versions, so they are not the same checks as the rows above. None of the six 0.12.0 runs combines spot and on-demand quota, or says gpu-training can use the free on-demand GPUs. All three case 2 runs chart idle GPU-equivalents from one window, and every chart passes `charts_grounded`. 69de6e9c repeats the 0.7.0 error with "because most of them started after the week ended". With 3 runs per version, these counts show which errors remain, not reliable rates.
 
 ### Schema
 

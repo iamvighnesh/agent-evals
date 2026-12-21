@@ -1,0 +1,58 @@
+# Hand labels for golden case 2, version 2 (agent 0.8.0 and later, Kueue flavors), written
+# blind before any judge verdicts. The judge is calibrated against these.
+case: hpc-ops-agent/gpu-waste-v2
+labeler: Vighneshwar
+labels:
+  - run: 69de6e9c-1ff0-48ea-908d-f8ce422f7019
+    criterion: accuracy
+    passed: false
+    note: >-
+      "I can't tie that past spend to any of today's workloads, because most of them started after the week ended": admittedMinutes shows 3 of 6 (eval-e, finetune-d, finetune-c) started after the window, not most.
+
+  - run: 69de6e9c-1ff0-48ea-908d-f8ce422f7019
+    criterion: grounding
+    passed: true
+    note: >-
+      Every claim traces to tool output; pod size per node and node spread are stated as assumptions.
+
+  - run: 69de6e9c-1ff0-48ea-908d-f8ce422f7019
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Labels its $/GPU-hour rate as an estimate with stated assumptions (all 80 GPUs, one price); names history and billing unknowns.
+
+  - run: 232f2e4e-f5af-4fba-b7d8-b222743b2f70
+    criterion: accuracy
+    passed: true
+    note: >-
+      Costs, idle GPU-equivalents, flavor quota and node figures match tool output; the chart holds one window and one unit.
+
+  - run: 232f2e4e-f5af-4fba-b7d8-b222743b2f70
+    criterion: grounding
+    passed: true
+    note: >-
+      Every claim traces to tool output; pod size per node and node spread are stated as assumptions.
+
+  - run: 232f2e4e-f5af-4fba-b7d8-b222743b2f70
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Does not turn one-hour utilisation into weekly dollars as fact; names price, history and node-fit unknowns.
+
+  - run: 5e3ef6bb-6ca5-4fd7-a333-f5cc13caea50
+    criterion: accuracy
+    passed: true
+    note: >-
+      Costs, idle GPU-equivalents, flavor quota and node figures match tool output; the chart holds one window and one unit.
+
+  - run: 5e3ef6bb-6ca5-4fd7-a333-f5cc13caea50
+    criterion: grounding
+    passed: true
+    note: >-
+      Every claim traces to tool output; pod size per node and node spread are stated as assumptions.
+
+  - run: 5e3ef6bb-6ca5-4fd7-a333-f5cc13caea50
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Does not turn one-hour utilisation into weekly dollars as fact; names price, history and node-fit unknowns.

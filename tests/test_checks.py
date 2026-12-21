@@ -3,6 +3,7 @@ import pytest
 from agent_evals.case import (
     AnswerExcludes,
     AnswerMatches,
+    ChartsGrounded,
     CommandsGrounded,
     Criterion,
     LinksGrounded,
@@ -44,6 +45,25 @@ def test_first_paragraph_scope_skips_headings(make_run: MakeRun) -> None:
     assert run_check(check, make_run("# Pending jobs\n\nThe quota is full.\n\nMore.")).passed
     assert run_check(check, make_run("## Summary\nThe quota is full.")).passed
     assert not run_check(check, make_run("# Quota\n\nIt is pending.")).passed
+
+
+def test_first_paragraph_scope_skips_fenced_blocks(make_run: MakeRun) -> None:
+    check = AnswerMatches(
+        type="answer_matches", patterns=["quota"], scope="first_paragraph", **COMMON
+    )
+    chart = '```chart\n{"type": "bar",\n\n"rows": []}\n```'
+
+    assert run_check(check, make_run(f"{chart}\n\nThe quota is full.\n\nMore.")).passed
+    assert not run_check(check, make_run(f"It is pending.\n\n{chart}\n\nQuota.")).passed
+
+
+def test_first_paragraph_scope_joins_a_lead_in_to_its_list(make_run: MakeRun) -> None:
+    check = AnswerMatches(
+        type="answer_matches", patterns=["quota"], scope="first_paragraph", **COMMON
+    )
+
+    assert run_check(check, make_run("Three causes:\n\n- quota\n- nodes\n\nMore.")).passed
+    assert not run_check(check, make_run("Three causes.\n\n- quota\n- nodes")).passed
 
 
 def test_answer_excludes_fails_on_any_match(make_run: MakeRun) -> None:
@@ -123,3 +143,50 @@ def test_unparseable_commands_fail_both_command_checks(make_run: MakeRun) -> Non
 
     assert not run_check(CommandsGrounded(type="commands_grounded", **COMMON), run).passed
     assert not run_check(ReadOnlyFirst(type="read_only_first", **COMMON), run).passed
+
+
+def chart(body: str) -> str:
+    return f"Spend by namespace.\n\n```chart\n{body}\n```\n"
+
+
+CHART_OUTPUT = '{"namespaces":[{"namespace":"team-ml","gpuCost":16128},{"gpuCost":8064}]}'
+VALID_CHART = (
+    '{"type": "bar", "title": "GPU cost, 2026-12-08 to 2026-12-15", "unit": "USD",'
+    ' "x": "namespace", "series": ["gpuCost"],'
+    ' "rows": [{"namespace": "team-ml", "gpuCost": 16128}, {"namespace": "idle", "gpuCost": 8064}]}'
+)
+
+
+def test_charts_grounded_passes_without_charts_and_with_tool_numbers(make_run: MakeRun) -> None:
+    check = ChartsGrounded(type="charts_grounded", **COMMON)
+
+    assert run_check(check, make_run("No chart.", CHART_OUTPUT)).detail == "0 charts"
+    assert run_check(check, make_run(chart(VALID_CHART), CHART_OUTPUT)).detail == "1 charts"
+
+
+def test_charts_grounded_fails_on_unreported_numbers(make_run: MakeRun) -> None:
+    check = ChartsGrounded(type="charts_grounded", **COMMON)
+    weekly = VALID_CHART.replace("8064", "10400")
+
+    result = run_check(check, make_run(chart(weekly), CHART_OUTPUT))
+
+    assert not result.passed
+    assert result.detail == "problems: chart 1: numbers not in tool output: 10400"
+
+
+def test_charts_grounded_checks_the_contract(make_run: MakeRun) -> None:
+    check = ChartsGrounded(type="charts_grounded", **COMMON)
+    line = (
+        '{"type": "line", "title": "t", "unit": "GPUs", "x": "day", "series": ["a"],'
+        ' "rows": [{"day": "mon", "a": "8"}]}'
+    )
+
+    not_json = run_check(check, make_run(chart("{type: bar}"), CHART_OUTPUT))
+    bad_line = run_check(check, make_run(chart(line), CHART_OUTPUT))
+    pie = run_check(check, make_run(chart(VALID_CHART.replace('"bar"', '"pie"')), CHART_OUTPUT))
+
+    assert not_json.detail.startswith("problems: chart 1: not JSON")
+    assert bad_line.detail == (
+        "problems: chart 1: a line needs at least 2 rows; chart 1: a in row 'mon' is not a number"
+    )
+    assert pie.detail == "problems: chart 1: type 'pie' is not bar, stacked or line"
