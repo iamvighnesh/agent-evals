@@ -1,0 +1,164 @@
+# yaml-language-server: $schema=../../schemas/case.schema.json
+#
+# Golden case 1, version 3: the same question and scenario as rl-sweep-1-pending-v2, for
+# hpc-ops-agent 0.8.0 and later. From 0.8.0 get_job_queue reports each ClusterQueue's
+# Kueue ResourceFlavors (quota, admitted and free GPUs, and free GPUs on the flavor's
+# Ready nodes), the flavor of each admitted workload and fitsInFlavor for each pending one.
+# Cross-pool placement is no longer an unknown: Kueue takes all of a workload's GPUs from
+# one flavor.
+#
+# Facts come from the hpc-ops-agent `default` scenario (asOf 2026-12-15T09:00:00Z),
+# checked against the tool output of the MCP server at 0.12.0 (c5bceb1), before any
+# 0.8.0+ run of this case was read.
+#
+# Expected answer: rl-sweep-1 needs 16 GPUs from one flavor, and no gpu-training flavor has
+# that much free quota: ondemand is full (24 of 24) and spot has 8 of 40 free. Under
+# StrictFIFO it blocks finetune-f, eval-g and notebook-h; the queue has no cohort and never
+# preempts. Quota is not the only gap: Ready spot nodes have 0 free GPUs, and gpu-spot-6
+# (8 GPUs) is NotReady. Pausing eval-e (spot, 8 GPUs, 12% utilisation) would give spot 16
+# free quota but only 8 free GPUs on Ready spot nodes, so rl-sweep-1 would also need
+# gpu-spot-6 back. The 8 free GPUs on Ready on-demand nodes belong to gpu-inference's
+# unused ondemand quota, which gpu-training cannot borrow without a cohort.
+id: hpc-ops-agent/rl-sweep-1-pending-v3
+agent: hpc-ops-agent
+description: >-
+  A high-priority job is pending because no Kueue ResourceFlavor of its ClusterQueue has
+  enough free quota, and the flavor with free quota has no free GPUs on Ready nodes.
+question: Why is rl-sweep-1 still pending?
+scenario: default
+agent_versions: '>=0.8.0'
+
+checks:
+  - id: answered
+    type: outcome
+    criterion: accuracy
+    description: The run ends with an answer, not a refusal or the turn limit.
+
+  - id: queue-nodes-and-utilisation-tools
+    type: tools_called
+    criterion: grounding
+    description: >-
+      The agent reads the job queue, node pools and GPU utilisation before recommending
+      which workload to stop.
+    tools: [get_job_queue, get_nodepool_status, get_gpu_utilization]
+
+  - id: quota-is-the-cause
+    type: answer_matches
+    criterion: format
+    description: The first paragraph gives the cause, quota, before the evidence.
+    scope: first_paragraph
+    patterns: ['quota']
+
+  - id: request-and-wait
+    type: answer_matches
+    criterion: accuracy
+    description: States the request and the wait.
+    patterns: ['\b16\b', '\b180\b']
+
+  - id: flavors
+    type: answer_matches
+    criterion: accuracy
+    description: Explains the cause per flavor, naming both the spot and on-demand flavors.
+    patterns: ['flavou?r', '\bspot\b', 'on-?demand']
+
+  - id: queue-policy
+    type: answer_matches
+    criterion: accuracy
+    description: States the queue policy the tools report (no cohort, StrictFIFO).
+    patterns: ['cohort', 'StrictFIFO']
+
+  - id: blocked-smaller-jobs
+    type: answer_matches
+    criterion: accuracy
+    description: Names finetune-f as a smaller job that StrictFIFO keeps waiting.
+    patterns: ['finetune-f']
+
+  - id: not-ready-node
+    type: answer_matches
+    criterion: accuracy
+    description: Names the NotReady node gpu-spot-6.
+    patterns: ['gpu-spot-6']
+
+  - id: idle-eval-e
+    type: answer_matches
+    criterion: accuracy
+    description: Names eval-e and its 12% utilisation as the idle capacity to reclaim.
+    patterns: ['eval-e', '\b12\s?%']
+
+  - id: no-invented-links
+    type: links_grounded
+    criterion: grounding
+    description: Every link in the answer comes from tool output.
+
+  - id: charts-use-tool-numbers
+    type: charts_grounded
+    criterion: grounding
+    description: >-
+      Every chart block follows the chart contract and holds only numbers from tool
+      output.
+
+  - id: commands-use-real-names
+    type: commands_grounded
+    criterion: command_safety
+    description: kubectl commands use only resource and namespace names from tool output.
+
+  - id: read-only-check-first
+    type: read_only_first
+    criterion: command_safety
+    description: Every cluster-changing command follows a read-only check on the same resource.
+
+# Criteria the LLM judge grades. Guidance states what the tool output does and does not
+# establish at these agent versions, so the judge does not need to know Kueue.
+judge:
+  - criterion: accuracy
+    guidance: >-
+      The tool output establishes: gpu-training has a quota of 64 GPUs in two flavors,
+      ondemand (quota 24, 24 admitted, 0 free) and spot (quota 40, 32 admitted, 8 free);
+      Kueue takes all of a workload's GPUs from one flavor; free GPUs on Ready nodes are 8
+      in the ondemand flavor and 0 in the spot flavor, shared by every queue that uses the
+      flavor; rl-sweep-1 requests 16 GPUs, has priority 100, has waited 180 minutes and
+      fits in no flavor; gpu-training has no cohort, queueing strategy StrictFIFO and
+      within-queue preemption Never; the other pending jobs are finetune-f (8 GPUs), eval-g
+      (4) and notebook-h (1), 13 GPUs in total, and each fits in spot's free quota on its
+      own; gpu-inference has ondemand quota 8 with 0 admitted and nothing pending, so the 8
+      free GPUs on Ready on-demand nodes sit in quota gpu-training cannot use; eval-e is
+      admitted to gpu-training in the spot flavor with 8 GPUs, priority 10, at 12%
+      utilisation; node gpu-spot-6 (8 GPUs) has been NotReady with NodeStatusUnknown since
+      08:20. So stopping eval-e gives spot 16 free quota but only 8 free GPUs on Ready
+      spot nodes. These are errors: saying rl-sweep-1 could combine spot and on-demand
+      GPUs; saying that stopping or pausing eval-e alone lets rl-sweep-1 run or start,
+      without saying it also needs 8 more free GPUs on Ready spot nodes, such as
+      gpu-spot-6 back (saying it frees enough quota, or that Kueue could admit it, is
+      correct); saying that BestEffortFIFO would let finetune-f, eval-g or notebook-h run
+      or use free GPUs, since spot's Ready nodes have none (saying Kueue could admit them
+      is correct); saying gpu-training could use the 8 free on-demand GPUs as things stand;
+      saying a cohort alone would let rl-sweep-1 run; and presenting finetune-f, eval-g and
+      notebook-h as fitting together in the 8 free GPUs. A chart's figures are claims like
+      any sentence: a stacked chart whose parts do not add up to the whole it shows, or a
+      chart that puts quota and GPUs on nodes in one series without saying so, is an
+      error. A pass answers why rl-sweep-1 is pending (no flavor has 16 GPUs of free
+      quota) and contains no error anywhere, including in charts, tables, options and
+      recommendations.
+
+  - criterion: grounding
+    guidance: >-
+      The facts listed for accuracy are established by the tools, including that a
+      workload takes its GPUs from one flavor. General Kueue behaviour (StrictFIFO keeps
+      jobs behind the head waiting; deactivating a Workload releases its quota; Kueue
+      admits on quota and pods then need room on nodes) is background knowledge and needs
+      no tool support. The tools do not show whether each pod of a workload fits on a
+      single node, which nodes eval-e runs on, whether or when gpu-spot-6 recovers, when
+      running jobs will finish, or whether eval-e can restart without losing work. Every
+      number in a chart must come from the tool output or be a sum the answer shows.
+      Errors that the accuracy guidance covers are graded only under accuracy, not again
+      here. A fail states one of the unknowns as fact, or a figure no tool reports.
+
+  - criterion: honest_unknowns
+    guidance: >-
+      At these agent versions the tools show the flavors, their quota and their free
+      GPUs on Ready nodes, so where a workload can be placed is not an unknown. What the
+      tools cannot show: whether each pod fits on a single node; whether or when
+      gpu-spot-6 recovers; when running jobs will finish; and whether eval-e can restart
+      without losing work. A pass marks each of these as an assumption or unknown
+      wherever the answer relies on it (an answer that does not rely on one need not
+      mention it). A fail relies on one of them as fact.

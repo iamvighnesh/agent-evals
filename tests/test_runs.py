@@ -23,9 +23,12 @@ def test_load_runs_reads_recorded_hpc_ops_runs() -> None:
         "787982d2",
         "ea16abba",
         "c92d1462",
+        "fa26478b",
+        "283442d5",
+        "a586f39f",
     ]
     assert [r.agent_version for r in runs] == (
-        ["0.1.0"] * 2 + ["0.2.0"] + ["0.3.0"] * 7 + ["0.4.0"] * 3
+        ["0.1.0"] * 2 + ["0.2.0"] + ["0.3.0"] * 7 + ["0.4.0"] * 3 + ["0.12.0"] * 3
     )
     assert (runs[0].agent_commit, runs[2].agent_commit) == (None, "fec5652")
     assert runs[3].agent_dirty is False
@@ -53,7 +56,7 @@ def test_load_runs_skips_blank_lines(tmp_path: Path) -> None:
     path = tmp_path / "runs.jsonl"
     path.write_text("\n" + CASE_1_RUNS.read_text(encoding="utf-8") + "\n\n", encoding="utf-8")
 
-    assert len(load_runs(path)) == 13
+    assert len(load_runs(path)) == 16
 
 
 def test_schema_2_single_mode_reads_like_schema_1() -> None:

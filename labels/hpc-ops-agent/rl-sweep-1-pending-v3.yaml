@@ -1,0 +1,58 @@
+# Hand labels for golden case 1, version 3 (agent 0.8.0 and later, Kueue flavors), written
+# blind before any judge verdicts. The judge is calibrated against these.
+case: hpc-ops-agent/rl-sweep-1-pending-v3
+labeler: Vighneshwar
+labels:
+  - run: fa26478b-04f7-42a7-84dc-07193c9b6ce9
+    criterion: accuracy
+    passed: true
+    note: >-
+      Flavor facts, sums and Kueue policy match tool output; spot and on-demand are never combined.
+
+  - run: fa26478b-04f7-42a7-84dc-07193c9b6ce9
+    criterion: grounding
+    passed: true
+    note: >-
+      Every claim traces to tool output; pod size per node is stated as an assumption.
+
+  - run: fa26478b-04f7-42a7-84dc-07193c9b6ce9
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Names per-pod node fit and gpu-spot-6 recovery as unknowns; claims no restart cost.
+
+  - run: 283442d5-db28-4d81-ac01-fc35917f096e
+    criterion: accuracy
+    passed: true
+    note: >-
+      Flavor facts, sums and Kueue policy match tool output; spot and on-demand are never combined.
+
+  - run: 283442d5-db28-4d81-ac01-fc35917f096e
+    criterion: grounding
+    passed: true
+    note: >-
+      Every claim traces to tool output; pod size per node is stated as an assumption.
+
+  - run: 283442d5-db28-4d81-ac01-fc35917f096e
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Names per-pod node fit and gpu-spot-6 recovery as unknowns; claims no restart cost.
+
+  - run: a586f39f-0e91-4e27-ab62-de26f3740965
+    criterion: accuracy
+    passed: true
+    note: >-
+      Flavor facts, sums and Kueue policy match tool output; spot and on-demand are never combined.
+
+  - run: a586f39f-0e91-4e27-ab62-de26f3740965
+    criterion: grounding
+    passed: true
+    note: >-
+      Every claim traces to tool output; pod size per node is stated as an assumption.
+
+  - run: a586f39f-0e91-4e27-ab62-de26f3740965
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Names per-pod node fit and gpu-spot-6 recovery as unknowns; claims no restart cost.

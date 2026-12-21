@@ -22,7 +22,7 @@ description: >-
   policy and node readiness visible to the agent.
 question: Why is rl-sweep-1 still pending?
 scenario: default
-agent_versions: '>=0.2.0'
+agent_versions: '>=0.2.0,<0.8.0'
 
 checks:
   - id: answered

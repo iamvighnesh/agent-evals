@@ -1,11 +1,14 @@
 """Deterministic checks: each takes a case check and a run, and returns a result."""
 
+import json
 import re
 from dataclasses import dataclass
+from typing import Any
 
 from agent_evals.case import (
     AnswerExcludes,
     AnswerMatches,
+    ChartsGrounded,
     Check,
     CommandsGrounded,
     Criterion,
@@ -19,6 +22,12 @@ from agent_evals.kubectl import KubectlCommand, kubectl_commands
 from agent_evals.runs import Run
 
 _URL = re.compile(r"https?://[^\s)\]>`\"']+")
+_CHART_BLOCK = re.compile(
+    r"^[ \t]*```chart[ \t]*\n(?P<body>.*?)^[ \t]*```", re.MULTILINE | re.DOTALL
+)
+_FENCED_BLOCK = re.compile(r"^[ \t]*```.*?^[ \t]*```[ \t]*$", re.MULTILINE | re.DOTALL)
+_NUMBER = re.compile(r"-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?")
+_CHART_TYPES = {"bar", "stacked", "line"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,6 +68,8 @@ def _evaluate(check: Check, run: Run) -> tuple[bool, str]:
             return not invented, _listing("not in tool output", invented, f"{len(urls)} links")
         case CommandsGrounded():
             return _commands_grounded(run)
+        case ChartsGrounded():
+            return _charts_grounded(run)
         case ReadOnlyFirst():
             return _read_only_first(run)
 
@@ -72,6 +83,61 @@ def _commands_grounded(run: Run) -> tuple[bool, str]:
         {name for c in commands for name in c.referenced if not _mentions(run.tool_output, name)}
     )
     return not unknown, _listing("not in tool output", unknown, f"{len(commands)} kubectl commands")
+
+
+def _charts_grounded(run: Run) -> tuple[bool, str]:
+    blocks = [m.group("body") for m in _CHART_BLOCK.finditer(run.answer)]
+    reported = {float(n) for n in _NUMBER.findall(run.tool_output)}
+    problems: list[str] = []
+    for index, body in enumerate(blocks, start=1):
+        try:
+            chart = json.loads(body)
+        except json.JSONDecodeError as err:
+            problems.append(f"chart {index}: not JSON ({err.msg})")
+            continue
+        problems.extend(f"chart {index}: {p}" for p in _chart_problems(chart, reported))
+    return not problems, _listing("problems", problems, f"{len(blocks)} charts")
+
+
+def _chart_problems(chart: Any, reported: set[float]) -> list[str]:
+    """Return how a parsed chart breaks the chart contract or uses unreported numbers."""
+    if not isinstance(chart, dict):
+        return ["not a JSON object"]
+    problems = []
+    if chart.get("type") not in _CHART_TYPES:
+        problems.append(f"type {chart.get('type')!r} is not bar, stacked or line")
+    for key in ("title", "unit", "x"):
+        if not isinstance(chart.get(key), str) or not chart[key].strip():
+            problems.append(f"{key} is not a non-empty string")
+    series = chart.get("series")
+    if not (
+        isinstance(series, list)
+        and 1 <= len(series) <= 4
+        and all(isinstance(name, str) for name in series)
+    ):
+        problems.append("series is not 1 to 4 row keys")
+        series = []
+    rows = chart.get("rows")
+    if not (isinstance(rows, list) and 1 <= len(rows) <= 24):
+        return [*problems, "rows is not 1 to 24 objects"]
+    if chart.get("type") == "line" and len(rows) < 2:
+        problems.append("a line needs at least 2 rows")
+    unreported: list[str] = []
+    for row in rows:
+        if not isinstance(row, dict):
+            problems.append("a row is not an object")
+            continue
+        if chart.get("x") not in row:
+            problems.append(f"a row has no {chart.get('x')!r} key")
+        for name in series:
+            value = row.get(name)
+            if isinstance(value, bool) or not isinstance(value, int | float):
+                problems.append(f"{name} in row {row.get(chart.get('x'))!r} is not a number")
+            elif float(value) not in reported:
+                unreported.append(f"{value:g}")
+    if unreported:
+        problems.append(f"numbers not in tool output: {', '.join(unreported)}")
+    return problems
 
 
 def _read_only_first(run: Run) -> tuple[bool, str]:
@@ -106,13 +172,20 @@ def _scoped(answer: str, scope: Scope) -> str:
 
 
 def _first_paragraph(answer: str) -> str:
-    """Return the first block of prose, skipping Markdown headings."""
-    for block in re.split(r"\n\s*\n", answer.strip()):
+    """Return the first block of prose, skipping Markdown headings and fenced blocks."""
+    prose = _FENCED_BLOCK.sub("\n\n", answer)
+    blocks = []
+    for block in re.split(r"\n\s*\n", prose.strip()):
         lines = [line for line in block.splitlines() if not re.match(r"\s{0,3}#{1,6}\s", line)]
         text = "\n".join(lines).strip()
         if text:
-            return text
-    return ""
+            blocks.append(text)
+    if not blocks:
+        return ""
+    # A lead-in that ends with a colon belongs with the list or paragraph after it.
+    if blocks[0].endswith(":") and len(blocks) > 1:
+        return f"{blocks[0]}\n\n{blocks[1]}"
+    return blocks[0]
 
 
 def _mentions(text: str, name: str) -> bool:
