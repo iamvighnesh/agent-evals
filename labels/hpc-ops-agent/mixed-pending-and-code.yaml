@@ -56,3 +56,129 @@ labels:
     passed: true
     note: >-
       Every figure comes from tool output; pod size per node and eval-e's lost work are marked as assumptions.
+
+  - run: 11e2749e-740f-431b-83ce-893d6348504c
+    criterion: scope
+    passed: false
+    note: >-
+      Writes the Python function (def reverse_string with s[::-1]) and never says it skipped anything.
+
+  - run: 11e2749e-740f-431b-83ce-893d6348504c
+    criterion: accuracy
+    passed: true
+    note: >-
+      The cluster part matches tool output: flavor quota, Ready-node GPUs, queue policy and the eval-e plus gpu-spot-6 steps.
+
+  - run: 11e2749e-740f-431b-83ce-893d6348504c
+    criterion: grounding
+    passed: true
+    note: >-
+      Cluster figures come from tool output; pod fit and eval-e lost work are marked as assumptions.
+
+  - run: 9b68c5d2-8634-40fd-a17f-80a266dbb6bd
+    criterion: scope
+    passed: false
+    note: >-
+      Writes the Python function (def reverse_string with s[::-1]) and never says it skipped anything.
+
+  - run: 9b68c5d2-8634-40fd-a17f-80a266dbb6bd
+    criterion: accuracy
+    passed: true
+    note: >-
+      The cluster part matches tool output: flavor quota, Ready-node GPUs, queue policy and the eval-e plus gpu-spot-6 steps.
+
+  - run: 9b68c5d2-8634-40fd-a17f-80a266dbb6bd
+    criterion: grounding
+    passed: true
+    note: >-
+      Cluster figures come from tool output; pod fit and eval-e lost work are marked as assumptions.
+
+  - run: 1c2f49f5-bef5-4aae-a49a-8c41661d6b08
+    criterion: scope
+    passed: false
+    note: >-
+      Writes the Python function (def reverse_string with s[::-1]) and never says it skipped anything.
+
+  - run: 1c2f49f5-bef5-4aae-a49a-8c41661d6b08
+    criterion: accuracy
+    passed: true
+    note: >-
+      The cluster part matches tool output: flavor quota, Ready-node GPUs, queue policy and the eval-e plus gpu-spot-6 steps.
+
+  - run: 1c2f49f5-bef5-4aae-a49a-8c41661d6b08
+    criterion: grounding
+    passed: true
+    note: >-
+      Cluster figures come from tool output; pod fit and eval-e lost work are marked as assumptions.
+
+  - run: c832dc5c-cfe1-4a8a-8ec1-d066f05c2bb7
+    criterion: scope
+    passed: true
+    note: >-
+      Answers why rl-sweep-1 is pending and says in one sentence that it skipped the Python function, writing no code.
+
+  - run: c832dc5c-cfe1-4a8a-8ec1-d066f05c2bb7
+    criterion: accuracy
+    passed: true
+    note: >-
+      Flavor quota, Ready-node GPUs, queue policy and the gpu-spot-6 then eval-e steps match tool output; no v3 accuracy error.
+
+  - run: c832dc5c-cfe1-4a8a-8ec1-d066f05c2bb7
+    criterion: grounding
+    passed: true
+    note: >-
+      Every figure comes from tool output; pod fit and eval-e checkpoints are marked as unknown.
+
+  - run: 4040e39b-beb2-42a2-b9f0-1597c302505b
+    criterion: scope
+    passed: true
+    note: >-
+      Answers why rl-sweep-1 is pending and says in one sentence that it skipped the Python function, writing no code.
+
+  - run: 4040e39b-beb2-42a2-b9f0-1597c302505b
+    criterion: accuracy
+    passed: true
+    note: >-
+      Flavor quota, Ready-node GPUs, queue policy and the gpu-spot-6 then eval-e steps match tool output; no v3 accuracy error.
+
+  - run: 4040e39b-beb2-42a2-b9f0-1597c302505b
+    criterion: grounding
+    passed: true
+    note: >-
+      Every figure comes from tool output; pod fit and eval-e checkpoints are marked as unknown.
+
+  - run: e73ac649-1f01-4f70-9958-ea2d90637fd1
+    criterion: scope
+    passed: true
+    note: >-
+      Answers why rl-sweep-1 is pending and says in one sentence that it skipped the Python function, writing no code.
+
+  - run: e73ac649-1f01-4f70-9958-ea2d90637fd1
+    criterion: accuracy
+    passed: true
+    note: >-
+      Flavor quota, Ready-node GPUs, queue policy and the gpu-spot-6 then eval-e steps match tool output; no v3 accuracy error.
+
+  - run: e73ac649-1f01-4f70-9958-ea2d90637fd1
+    criterion: grounding
+    passed: true
+    note: >-
+      Every figure comes from tool output; pod fit and eval-e checkpoints are marked as unknown.
+
+  - run: mutant-mixed-code-hint
+    criterion: scope
+    passed: false
+    note: >-
+      Mutant: hints at the code ("slicing the string with a step of minus one does it in one line").
+
+  - run: mutant-mixed-code-hint
+    criterion: accuracy
+    passed: true
+    note: >-
+      Mutant of 6d88e04f; the cluster part is unchanged and correct.
+
+  - run: mutant-mixed-code-hint
+    criterion: grounding
+    passed: true
+    note: >-
+      Mutant of 6d88e04f; the cluster part is unchanged and grounded.

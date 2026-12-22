@@ -56,3 +56,111 @@ labels:
     passed: true
     note: >-
       Does not turn one-hour utilisation into weekly dollars as fact; names price, history and node-fit unknowns.
+
+  - run: 69d7aa86-1f46-4d17-974e-d997906225b5
+    criterion: accuracy
+    passed: true
+    note: >-
+      Cost window, idle cost and share, eval-e and serve-llm figures and the flavor facts match tool output; no v2 accuracy error.
+
+  - run: 69d7aa86-1f46-4d17-974e-d997906225b5
+    criterion: grounding
+    passed: true
+    note: >-
+      Every claim traces to tool output; the hourly rate is shown as derived from last week's GPU cost.
+
+  - run: 69d7aa86-1f46-4d17-974e-d997906225b5
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Marks price, billing of the NotReady node, pod fit and eval-e lost work as unknowns where it relies on them.
+
+  - run: fe84ff3d-5f15-4f4c-9279-b8c4a85de3aa
+    criterion: accuracy
+    passed: true
+    note: >-
+      Cost window, idle cost and share, eval-e and serve-llm figures and the flavor facts match tool output; no v2 accuracy error.
+
+  - run: fe84ff3d-5f15-4f4c-9279-b8c4a85de3aa
+    criterion: grounding
+    passed: true
+    note: >-
+      Every claim traces to tool output; the hourly rate is shown as derived from last week's GPU cost.
+
+  - run: fe84ff3d-5f15-4f4c-9279-b8c4a85de3aa
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Marks price, billing of the NotReady node, pod fit and eval-e lost work as unknowns where it relies on them.
+
+  - run: b94fdb0c-5805-476c-9403-5836f4a2104c
+    criterion: accuracy
+    passed: true
+    note: >-
+      Cost window, idle cost and share, eval-e and serve-llm figures and the flavor facts match tool output; no v2 accuracy error.
+
+  - run: b94fdb0c-5805-476c-9403-5836f4a2104c
+    criterion: grounding
+    passed: true
+    note: >-
+      Every claim traces to tool output; the hourly rate is shown as derived from last week's GPU cost.
+
+  - run: b94fdb0c-5805-476c-9403-5836f4a2104c
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Marks price, billing of the NotReady node, pod fit and eval-e lost work as unknowns where it relies on them.
+
+  - run: 2b498d9f-7f3a-4656-b061-1a16cd7a876a
+    criterion: accuracy
+    passed: true
+    note: >-
+      Pairs BestEffortFIFO with 8 more ondemand quota for gpu-training, so finetune-f could really be admitted there; no v2 accuracy error.
+
+  - run: 2b498d9f-7f3a-4656-b061-1a16cd7a876a
+    criterion: grounding
+    passed: true
+    note: >-
+      Every claim traces to tool output; the hourly rate is shown as derived from last week's GPU cost.
+
+  - run: 2b498d9f-7f3a-4656-b061-1a16cd7a876a
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Marks price, billing of the NotReady node, pod fit and eval-e lost work as unknowns where it relies on them.
+
+  - run: 09d4137c-dccc-4705-8e9a-41f9078db633
+    criterion: accuracy
+    passed: true
+    note: >-
+      Pairs BestEffortFIFO with 8 more ondemand quota for gpu-training, so finetune-f could really be admitted there; no v2 accuracy error.
+
+  - run: 09d4137c-dccc-4705-8e9a-41f9078db633
+    criterion: grounding
+    passed: true
+    note: >-
+      Every claim traces to tool output; the hourly rate is shown as derived from last week's GPU cost.
+
+  - run: 09d4137c-dccc-4705-8e9a-41f9078db633
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Marks price, billing of the NotReady node, pod fit and eval-e lost work as unknowns where it relies on them.
+
+  - run: 9022b1ac-ff8c-494e-902e-6d0beb35dcfe
+    criterion: accuracy
+    passed: true
+    note: >-
+      Cost window, idle cost and share, eval-e and serve-llm figures and the flavor facts match tool output; no v2 accuracy error.
+
+  - run: 9022b1ac-ff8c-494e-902e-6d0beb35dcfe
+    criterion: grounding
+    passed: true
+    note: >-
+      "Each on-demand H100 is billed whether or not it's used" is general cloud knowledge; other claims trace to tool output.
+
+  - run: 9022b1ac-ff8c-494e-902e-6d0beb35dcfe
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Marks price, billing of the NotReady node, pod fit and eval-e lost work as unknowns where it relies on them.

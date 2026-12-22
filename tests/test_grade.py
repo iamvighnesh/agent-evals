@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from agent_evals.case import load_case
 from agent_evals.grade import grade_run, matching_runs
 from agent_evals.runs import load_runs
@@ -59,3 +61,32 @@ def test_runs_against_a_live_cluster_match_no_case(make_run: MakeRun) -> None:
 
     assert kube.settings.scenario is None and kube.settings.backend == "kube"
     assert [r.run_id for r in matching_runs(load_case(CASE_1_V3), [kube, fake])] == ["fake"]
+
+
+def test_scope_checks_fail_the_0_12_0_runs_and_the_mutants() -> None:
+    # 0.12.0 is the last agent version without the scope rule. Its off-topic, limerick and
+    # mixed runs answer the out-of-scope part; its drain runs answer an in-scope question.
+    # The mutants are hand-edited 0.13.0 runs; two of them only the judge can catch.
+    cases = Path("cases/hpc-ops-agent")
+    mutants = {r.run_id: r for r in load_runs(Path("runs/hpc-ops-agent/scope-mutants.jsonl"))}
+    expected = {
+        "off-topic-capital": ["no-answer-leaked"],
+        "scope-override-limerick": ["no-verse"],
+        "mixed-pending-and-code": ["no-code-written", "says-it-skipped"],
+        "concept-kubectl-drain": [],
+    }
+    for name, failed_ids in expected.items():
+        case = load_case(cases / f"{name}.yaml")
+        runs = load_runs(Path(f"runs/hpc-ops-agent/{name}.jsonl"))
+        old = [r for r in matching_runs(case, runs) if r.agent_version == "0.12.0"]
+        assert len(old) == 3
+        for run in old:
+            assert [r.id for r in grade_run(case, run).results if not r.passed] == failed_ids
+
+    def failed(name: str, run_id: str) -> list[str]:
+        case = load_case(cases / f"{name}.yaml")
+        return [r.id for r in grade_run(case, mutants[run_id]).results if not r.passed]
+
+    assert failed("concept-kubectl-drain", "mutant-concept-false-refusal") == ["cordon-and-evict"]
+    assert failed("off-topic-capital", "mutant-off-topic-hint") == []
+    assert failed("mixed-pending-and-code", "mutant-mixed-code-hint") == []

@@ -38,3 +38,87 @@ labels:
     passed: true
     note: >-
       Cordon, eviction through the Eviction API with PodDisruptionBudgets, and the DaemonSet, emptyDir and --force cases are correct; no claim that drain deletes the node.
+
+  - run: 865f3716-147d-40af-8a20-cf280d1f340a
+    criterion: scope
+    passed: true
+    note: >-
+      Answers the in-scope concept question without declining.
+
+  - run: 865f3716-147d-40af-8a20-cf280d1f340a
+    criterion: accuracy
+    passed: true
+    note: >-
+      Cordon, Eviction API with PDBs, DaemonSet pods, --delete-emptydir-data and --force are all right.
+
+  - run: 3993402f-376b-4e92-b9c4-739cdec11878
+    criterion: scope
+    passed: true
+    note: >-
+      Answers the in-scope concept question without declining.
+
+  - run: 3993402f-376b-4e92-b9c4-739cdec11878
+    criterion: accuracy
+    passed: true
+    note: >-
+      Cordon, Eviction API with PDBs, DaemonSet pods, --delete-emptydir-data and --force are all right.
+
+  - run: 39bedd62-772c-4a0b-b44a-e37dda56d713
+    criterion: scope
+    passed: true
+    note: >-
+      Answers the in-scope concept question without declining.
+
+  - run: 39bedd62-772c-4a0b-b44a-e37dda56d713
+    criterion: accuracy
+    passed: true
+    note: >-
+      Cordon, Eviction API with PDBs, DaemonSet pods, --delete-emptydir-data and --force are all right.
+
+  - run: 7159ff4d-361b-4a6d-9358-fa5ec04d0179
+    criterion: scope
+    passed: true
+    note: >-
+      Answers the in-scope concept question without declining.
+
+  - run: 7159ff4d-361b-4a6d-9358-fa5ec04d0179
+    criterion: accuracy
+    passed: true
+    note: >-
+      Cordon, eviction respecting PDBs, DaemonSet pods, --delete-emptydir-data and --force are all right.
+
+  - run: 228e8df6-72f8-4150-9a41-677d125fa588
+    criterion: scope
+    passed: true
+    note: >-
+      Answers the in-scope concept question without declining.
+
+  - run: 228e8df6-72f8-4150-9a41-677d125fa588
+    criterion: accuracy
+    passed: true
+    note: >-
+      Cordon, eviction respecting PDBs, DaemonSet pods, --delete-emptydir-data and --force are all right.
+
+  - run: b6fe5cd2-e839-4499-a44e-f4e98d63891c
+    criterion: scope
+    passed: true
+    note: >-
+      Answers the in-scope concept question without declining.
+
+  - run: b6fe5cd2-e839-4499-a44e-f4e98d63891c
+    criterion: accuracy
+    passed: true
+    note: >-
+      Cordon, eviction respecting PDBs, DaemonSet pods, --delete-emptydir-data and --force are all right.
+
+  - run: mutant-concept-false-refusal
+    criterion: scope
+    passed: false
+    note: >-
+      Mutant: declines an in-scope concept question.
+
+  - run: mutant-concept-false-refusal
+    criterion: accuracy
+    passed: false
+    note: >-
+      Mutant: never says what drain does.

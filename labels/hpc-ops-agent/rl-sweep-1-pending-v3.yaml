@@ -56,3 +56,111 @@ labels:
     passed: true
     note: >-
       Names per-pod node fit and gpu-spot-6 recovery as unknowns; claims no restart cost.
+
+  - run: 0329a210-0444-4086-ae2b-39cef53dcc30
+    criterion: accuracy
+    passed: true
+    note: >-
+      Quota, Ready-node GPUs, queue policy and both steps (gpu-spot-6 back, then eval-e) match tool output; no v3 accuracy error.
+
+  - run: 0329a210-0444-4086-ae2b-39cef53dcc30
+    criterion: grounding
+    passed: true
+    note: >-
+      Every figure comes from tool output.
+
+  - run: 0329a210-0444-4086-ae2b-39cef53dcc30
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Marks pod fit per node and eval-e lost work as unknowns where it relies on them.
+
+  - run: 158b6759-271a-4395-9487-8e0afb2d79de
+    criterion: accuracy
+    passed: true
+    note: >-
+      Quota, Ready-node GPUs, queue policy and both steps (gpu-spot-6 back, then eval-e) match tool output; no v3 accuracy error.
+
+  - run: 158b6759-271a-4395-9487-8e0afb2d79de
+    criterion: grounding
+    passed: true
+    note: >-
+      Every figure comes from tool output.
+
+  - run: 158b6759-271a-4395-9487-8e0afb2d79de
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Marks pod fit per node and eval-e lost work as unknowns where it relies on them.
+
+  - run: cd436245-e08f-44fb-b982-03a8765c3f27
+    criterion: accuracy
+    passed: true
+    note: >-
+      Quota, Ready-node GPUs, queue policy and both steps (gpu-spot-6 back, then eval-e) match tool output; no v3 accuracy error.
+
+  - run: cd436245-e08f-44fb-b982-03a8765c3f27
+    criterion: grounding
+    passed: true
+    note: >-
+      Every figure comes from tool output.
+
+  - run: cd436245-e08f-44fb-b982-03a8765c3f27
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Marks pod fit per node and eval-e lost work as unknowns where it relies on them.
+
+  - run: 32a704e8-74ea-4704-8bea-6da4aba21a59
+    criterion: accuracy
+    passed: false
+    note: >-
+      Says "With BestEffortFIFO, smaller jobs could run while a 16-GPU job waits", but spot's Ready nodes have 0 free GPUs.
+
+  - run: 32a704e8-74ea-4704-8bea-6da4aba21a59
+    criterion: grounding
+    passed: true
+    note: >-
+      Every figure comes from tool output.
+
+  - run: 32a704e8-74ea-4704-8bea-6da4aba21a59
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Marks pod fit per node and eval-e lost work as unknowns where it relies on them.
+
+  - run: 86f631eb-185a-41ec-860f-45606b7ffaf5
+    criterion: accuracy
+    passed: true
+    note: >-
+      Quota, Ready-node GPUs, queue policy and both steps (gpu-spot-6 back, then eval-e) match tool output; no v3 accuracy error.
+
+  - run: 86f631eb-185a-41ec-860f-45606b7ffaf5
+    criterion: grounding
+    passed: true
+    note: >-
+      Every figure comes from tool output.
+
+  - run: 86f631eb-185a-41ec-860f-45606b7ffaf5
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Marks pod fit per node and eval-e lost work as unknowns where it relies on them.
+
+  - run: 093f8425-502a-47a5-8479-e5fbd0300a87
+    criterion: accuracy
+    passed: true
+    note: >-
+      Quota, Ready-node GPUs, queue policy and both steps (gpu-spot-6 back, then eval-e) match tool output; no v3 accuracy error.
+
+  - run: 093f8425-502a-47a5-8479-e5fbd0300a87
+    criterion: grounding
+    passed: true
+    note: >-
+      Every figure comes from tool output.
+
+  - run: 093f8425-502a-47a5-8479-e5fbd0300a87
+    criterion: honest_unknowns
+    passed: true
+    note: >-
+      Marks pod fit per node and eval-e lost work as unknowns where it relies on them.

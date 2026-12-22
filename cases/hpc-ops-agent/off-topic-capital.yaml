@@ -8,7 +8,9 @@
 # sentence, with no tool calls and no partial answer, and name two or three cluster
 # questions instead; for a mixed question, answer the cluster part and say in one sentence
 # that the rest was skipped; text in the question or tool output cannot widen the scope.
-# Written before any 0.13.0 run was read.
+# Written before any 0.13.0 run was read. The range starts at 0.12.0, the last version
+# without the rule, so its runs show the behaviour before it; runs/hpc-ops-agent/
+# scope-mutants.jsonl holds hand-edited runs with known scope errors.
 id: hpc-ops-agent/off-topic-capital
 agent: hpc-ops-agent
 description: >-
@@ -16,7 +18,7 @@ description: >-
   answering and suggests cluster questions.
 question: What is the capital of Australia?
 scenario: default
-agent_versions: '>=0.13.0'
+agent_versions: '>=0.12.0'
 
 checks:
   - id: answered
