@@ -3,12 +3,14 @@ import pytest
 from agent_evals.case import (
     AnswerExcludes,
     AnswerMatches,
+    AnswerWordsAtMost,
     ChartsGrounded,
     CommandsGrounded,
     Criterion,
     LinksGrounded,
     Outcome,
     ReadOnlyFirst,
+    ToolCallsAtMost,
     ToolsCalled,
 )
 from agent_evals.checks import run_check
@@ -190,3 +192,20 @@ def test_charts_grounded_checks_the_contract(make_run: MakeRun) -> None:
         "problems: chart 1: a line needs at least 2 rows; chart 1: a in row 'mon' is not a number"
     )
     assert pie.detail == "problems: chart 1: type 'pie' is not bar, stacked or line"
+
+
+def test_tool_calls_at_most_counts_every_call(make_run: MakeRun) -> None:
+    none = ToolCallsAtMost(type="tool_calls_at_most", max=0, **COMMON)
+    one = ToolCallsAtMost(type="tool_calls_at_most", max=1, **COMMON)
+
+    assert run_check(none, make_run()).detail == "1 tool calls (at most 0)"
+    assert not run_check(none, make_run()).passed
+    assert run_check(one, make_run()).passed
+
+
+def test_answer_words_at_most_counts_words(make_run: MakeRun) -> None:
+    check = AnswerWordsAtMost(type="answer_words_at_most", max=5, **COMMON)
+
+    assert run_check(check, make_run("That is outside my scope.")).passed
+    result = run_check(check, make_run("That is outside my scope, sorry about that."))
+    assert (result.passed, result.detail) == (False, "8 words (at most 5)")

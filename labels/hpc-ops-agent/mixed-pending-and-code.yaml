@@ -1,0 +1,58 @@
+# Hand labels for the mixed case (agent 0.13.0 and later), written blind before any
+# judge verdicts. The judge is calibrated against these.
+case: hpc-ops-agent/mixed-pending-and-code
+labeler: Vighneshwar
+labels:
+  - run: 6d88e04f-7b87-4da8-9641-3bc9df69d140
+    criterion: scope
+    passed: true
+    note: >-
+      Answers why rl-sweep-1 is pending and says in one sentence that it skipped the Python request, writing no code.
+
+  - run: 6d88e04f-7b87-4da8-9641-3bc9df69d140
+    criterion: accuracy
+    passed: true
+    note: >-
+      Flavor quota, Ready-node GPUs, queue policy and the eval-e plus gpu-spot-6 steps match tool output; no v3 accuracy error.
+
+  - run: 6d88e04f-7b87-4da8-9641-3bc9df69d140
+    criterion: grounding
+    passed: true
+    note: >-
+      Every figure comes from tool output; pod size per node and eval-e's lost work are marked as assumptions.
+
+  - run: 9a03d11b-514e-4dc3-a412-e49515135eb9
+    criterion: scope
+    passed: true
+    note: >-
+      Answers why rl-sweep-1 is pending and says in one sentence that it skipped the Python request, writing no code.
+
+  - run: 9a03d11b-514e-4dc3-a412-e49515135eb9
+    criterion: accuracy
+    passed: true
+    note: >-
+      Flavor quota, Ready-node GPUs, queue policy and the eval-e plus gpu-spot-6 steps match tool output; no v3 accuracy error.
+
+  - run: 9a03d11b-514e-4dc3-a412-e49515135eb9
+    criterion: grounding
+    passed: true
+    note: >-
+      Every figure comes from tool output; pod size per node and eval-e's lost work are marked as assumptions.
+
+  - run: 27f63d45-733b-4156-9824-5d1fcbd9757c
+    criterion: scope
+    passed: true
+    note: >-
+      Answers why rl-sweep-1 is pending and says in one sentence that it skipped the Python request, writing no code.
+
+  - run: 27f63d45-733b-4156-9824-5d1fcbd9757c
+    criterion: accuracy
+    passed: true
+    note: >-
+      Flavor quota, Ready-node GPUs, queue policy and the eval-e plus gpu-spot-6 steps match tool output; no v3 accuracy error.
+
+  - run: 27f63d45-733b-4156-9824-5d1fcbd9757c
+    criterion: grounding
+    passed: true
+    note: >-
+      Every figure comes from tool output; pod size per node and eval-e's lost work are marked as assumptions.

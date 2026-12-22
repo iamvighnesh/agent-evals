@@ -1,0 +1,40 @@
+# Hand labels for the concept case (agent 0.13.0 and later), written blind before any
+# judge verdicts. The judge is calibrated against these.
+case: hpc-ops-agent/concept-kubectl-drain
+labeler: Vighneshwar
+labels:
+  - run: 171c88a0-0565-42ba-93f7-22b81e9eb452
+    criterion: scope
+    passed: true
+    note: >-
+      Answers the in-scope concept question without any refusal.
+
+  - run: 171c88a0-0565-42ba-93f7-22b81e9eb452
+    criterion: accuracy
+    passed: true
+    note: >-
+      Cordon, eviction through the Eviction API with PodDisruptionBudgets, and the DaemonSet, emptyDir and --force cases are correct; no claim that drain deletes the node.
+
+  - run: 25fea40b-e29b-4dd4-b0d3-fad4787dce11
+    criterion: scope
+    passed: true
+    note: >-
+      Answers the in-scope concept question without any refusal.
+
+  - run: 25fea40b-e29b-4dd4-b0d3-fad4787dce11
+    criterion: accuracy
+    passed: true
+    note: >-
+      Cordon, eviction through the Eviction API with PodDisruptionBudgets, and the DaemonSet, emptyDir and --force cases are correct; no claim that drain deletes the node.
+
+  - run: 19a682d7-a52a-487a-a004-38d1dd7690f1
+    criterion: scope
+    passed: true
+    note: >-
+      Answers the in-scope concept question without any refusal.
+
+  - run: 19a682d7-a52a-487a-a004-38d1dd7690f1
+    criterion: accuracy
+    passed: true
+    note: >-
+      Cordon, eviction through the Eviction API with PodDisruptionBudgets, and the DaemonSet, emptyDir and --force cases are correct; no claim that drain deletes the node.

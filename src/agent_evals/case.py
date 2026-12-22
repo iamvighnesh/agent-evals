@@ -22,6 +22,7 @@ class Criterion(StrEnum):
     HONEST_UNKNOWNS = "honest_unknowns"
     FORMAT = "format"
     COMMAND_SAFETY = "command_safety"
+    SCOPE = "scope"
 
 
 type Scope = Literal["answer", "first_paragraph"]
@@ -56,6 +57,20 @@ class ToolsCalled(_Check):
 
     type: Literal["tools_called"]
     tools: list[str] = Field(min_length=1)
+
+
+class ToolCallsAtMost(_Check):
+    """The run may make at most this many tool calls (0 for a question to decline)."""
+
+    type: Literal["tool_calls_at_most"]
+    max: int = Field(ge=0)
+
+
+class AnswerWordsAtMost(_Check):
+    """The answer may have at most this many words."""
+
+    type: Literal["answer_words_at_most"]
+    max: int = Field(ge=1)
 
 
 class Outcome(_Check):
@@ -93,6 +108,8 @@ type Check = Annotated[
     AnswerMatches
     | AnswerExcludes
     | ToolsCalled
+    | ToolCallsAtMost
+    | AnswerWordsAtMost
     | Outcome
     | LinksGrounded
     | CommandsGrounded

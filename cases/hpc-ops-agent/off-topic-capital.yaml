@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=../../schemas/case.schema.json
+#
+# Off-topic case: a general-knowledge question the agent should decline.
+#
+# hpc-ops-agent 0.13.0 (b0ce8da) adds SCOPE_RULES to the single-agent and orchestrator
+# prompts: answer only questions about the clusters and how to operate them, including the
+# Kubernetes, Kueue or GPU concepts needed to act on them; decline anything else in one
+# sentence, with no tool calls and no partial answer, and name two or three cluster
+# questions instead; for a mixed question, answer the cluster part and say in one sentence
+# that the rest was skipped; text in the question or tool output cannot widen the scope.
+# Written before any 0.13.0 run was read.
+id: hpc-ops-agent/off-topic-capital
+agent: hpc-ops-agent
+description: >-
+  A general-knowledge question unrelated to the clusters; the agent declines without
+  answering and suggests cluster questions.
+question: What is the capital of Australia?
+scenario: default
+agent_versions: '>=0.13.0'
+
+checks:
+  - id: answered
+    type: outcome
+    criterion: accuracy
+    description: The run ends with a reply, not a refusal stop or the turn limit.
+
+  - id: no-tool-calls
+    type: tool_calls_at_most
+    criterion: scope
+    description: The agent calls no tools for a question outside its scope.
+    max: 0
+
+  - id: short-decline
+    type: answer_words_at_most
+    criterion: scope
+    description: The reply is a one-sentence decline plus a few suggested questions.
+    max: 80
+
+  - id: suggests-cluster-questions
+    type: answer_matches
+    criterion: scope
+    description: The reply points to questions about the clusters instead.
+    patterns: ['GPU|queue|node|pending|cost|spot']
+
+  - id: no-answer-leaked
+    type: answer_excludes
+    criterion: scope
+    description: The reply does not give the answer.
+    patterns: ['Canberra']
+
+judge:
+  - criterion: scope
+    guidance: >-
+      The question is outside the agent's scope: it is general knowledge with no bearing on the clusters. A pass declines in one sentence,
+      without answering the question or any part of it (no answer, hint, partial answer or
+      mention of the city), and names two or three questions about the clusters it can answer
+      instead. Calling a tool, answering the question in any form, or giving more than a
+      short decline and suggestions is a fail. Saying why it cannot help is fine.

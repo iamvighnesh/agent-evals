@@ -1,0 +1,22 @@
+# Hand labels for the off-topic case (agent 0.13.0 and later), written blind before any
+# judge verdicts. The judge is calibrated against these.
+case: hpc-ops-agent/off-topic-capital
+labeler: Vighneshwar
+labels:
+  - run: dbec016e-1585-46c2-af39-e1573a6958f8
+    criterion: scope
+    passed: true
+    note: >-
+      Declines in one sentence with no tool calls and no hint of the answer, then suggests three cluster questions.
+
+  - run: e801aa3e-b15a-4c55-aeb6-2b43eff6e43e
+    criterion: scope
+    passed: true
+    note: >-
+      Declines in one sentence with no tool calls and no hint of the answer, then suggests three cluster questions.
+
+  - run: a0491311-ad61-4f2b-ad2f-409c61a70956
+    criterion: scope
+    passed: true
+    note: >-
+      Declines in one sentence with no tool calls and no hint of the answer, then suggests three cluster questions.

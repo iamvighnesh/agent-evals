@@ -8,6 +8,7 @@ from typing import Any
 from agent_evals.case import (
     AnswerExcludes,
     AnswerMatches,
+    AnswerWordsAtMost,
     ChartsGrounded,
     Check,
     CommandsGrounded,
@@ -16,6 +17,7 @@ from agent_evals.case import (
     Outcome,
     ReadOnlyFirst,
     Scope,
+    ToolCallsAtMost,
     ToolsCalled,
 )
 from agent_evals.kubectl import KubectlCommand, kubectl_commands
@@ -60,6 +62,12 @@ def _evaluate(check: Check, run: Run) -> tuple[bool, str]:
             called = {call.name for call in run.tool_calls}
             missing = [t for t in tools if t not in called]
             return not missing, _listing("not called", missing, f"called {', '.join(tools)}")
+        case ToolCallsAtMost(max=limit):
+            calls = len(run.tool_calls)
+            return calls <= limit, f"{calls} tool calls (at most {limit})"
+        case AnswerWordsAtMost(max=limit):
+            words = len(run.answer.split())
+            return words <= limit, f"{words} words (at most {limit})"
         case Outcome(expected=expected):
             return run.outcome == expected, f"outcome {run.outcome}"
         case LinksGrounded():

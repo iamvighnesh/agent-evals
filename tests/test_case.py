@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from agent_evals.case import AnswerMatches, Criterion, load_case
-from tests.conftest import CASE_1
+from tests.conftest import CASE_1, ROOT
 
 VALID = """\
 id: demo/case-one
@@ -62,7 +62,7 @@ def test_case_1_is_valid() -> None:
     case = load_case(CASE_1)
 
     assert case.id == "hpc-ops-agent/rl-sweep-1-pending"
-    assert {c.criterion for c in case.checks} == set(Criterion)
+    assert {c.criterion for c in case.checks} == set(Criterion) - {Criterion.SCOPE}
 
 
 @pytest.mark.parametrize(
@@ -88,3 +88,10 @@ def test_case_covers_agent_versions(
 def test_load_case_rejects_an_invalid_version_range(tmp_path: Path) -> None:
     with pytest.raises(ValidationError, match="not a valid version specifier"):
         load_case(write(tmp_path, VALID + "agent_versions: 'about 0.2'\n"))
+
+
+@pytest.mark.parametrize("path", sorted((ROOT / "cases").glob("*/*.yaml")), ids=lambda p: p.stem)
+def test_every_case_file_loads(path: Path) -> None:
+    case = load_case(path)
+
+    assert case.id == f"{path.parent.name}/{path.stem}"

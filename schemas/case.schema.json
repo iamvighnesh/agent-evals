@@ -92,6 +92,45 @@
       "title": "AnswerMatches",
       "type": "object"
     },
+    "AnswerWordsAtMost": {
+      "additionalProperties": false,
+      "description": "The answer may have at most this many words.",
+      "properties": {
+        "id": {
+          "description": "Unique id within the case.",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "criterion": {
+          "$ref": "#/$defs/Criterion"
+        },
+        "description": {
+          "description": "What the check shows, in one sentence.",
+          "title": "Description",
+          "type": "string"
+        },
+        "type": {
+          "const": "answer_words_at_most",
+          "title": "Type",
+          "type": "string"
+        },
+        "max": {
+          "minimum": 1,
+          "title": "Max",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "criterion",
+        "description",
+        "type",
+        "max"
+      ],
+      "title": "AnswerWordsAtMost",
+      "type": "object"
+    },
     "ChartsGrounded": {
       "additionalProperties": false,
       "description": "Every ```chart block must follow the chart contract and hold only tool-reported numbers.",
@@ -130,11 +169,13 @@
         "mapping": {
           "answer_excludes": "#/$defs/AnswerExcludes",
           "answer_matches": "#/$defs/AnswerMatches",
+          "answer_words_at_most": "#/$defs/AnswerWordsAtMost",
           "charts_grounded": "#/$defs/ChartsGrounded",
           "commands_grounded": "#/$defs/CommandsGrounded",
           "links_grounded": "#/$defs/LinksGrounded",
           "outcome": "#/$defs/Outcome",
           "read_only_first": "#/$defs/ReadOnlyFirst",
+          "tool_calls_at_most": "#/$defs/ToolCallsAtMost",
           "tools_called": "#/$defs/ToolsCalled"
         },
         "propertyName": "type"
@@ -148,6 +189,12 @@
         },
         {
           "$ref": "#/$defs/ToolsCalled"
+        },
+        {
+          "$ref": "#/$defs/ToolCallsAtMost"
+        },
+        {
+          "$ref": "#/$defs/AnswerWordsAtMost"
         },
         {
           "$ref": "#/$defs/Outcome"
@@ -206,7 +253,8 @@
         "grounding",
         "honest_unknowns",
         "format",
-        "command_safety"
+        "command_safety",
+        "scope"
       ],
       "title": "Criterion",
       "type": "string"
@@ -341,6 +389,45 @@
         "first_paragraph"
       ],
       "type": "string"
+    },
+    "ToolCallsAtMost": {
+      "additionalProperties": false,
+      "description": "The run may make at most this many tool calls (0 for a question to decline).",
+      "properties": {
+        "id": {
+          "description": "Unique id within the case.",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "criterion": {
+          "$ref": "#/$defs/Criterion"
+        },
+        "description": {
+          "description": "What the check shows, in one sentence.",
+          "title": "Description",
+          "type": "string"
+        },
+        "type": {
+          "const": "tool_calls_at_most",
+          "title": "Type",
+          "type": "string"
+        },
+        "max": {
+          "minimum": 0,
+          "title": "Max",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "criterion",
+        "description",
+        "type",
+        "max"
+      ],
+      "title": "ToolCallsAtMost",
+      "type": "object"
     },
     "ToolsCalled": {
       "additionalProperties": false,
