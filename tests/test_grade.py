@@ -1,7 +1,7 @@
 from agent_evals.case import load_case
 from agent_evals.grade import grade_run, matching_runs
 from agent_evals.runs import load_runs
-from tests.conftest import CASE_1, CASE_1_RUNS, CASE_1_V2, CASE_2, CASE_2_RUNS
+from tests.conftest import CASE_1, CASE_1_RUNS, CASE_1_V2, CASE_1_V3, CASE_2, CASE_2_RUNS, MakeRun
 
 
 def test_each_case_version_grades_only_the_runs_it_covers() -> None:
@@ -50,3 +50,12 @@ def test_case_2_fails_job_suspend_without_a_read_only_check_on_the_job() -> None
         failed = [r.id for r in grade_run(case, runs[run_id]).results if not r.passed]
         assert failed == ["read-only-check-first"]
     assert all(grade_run(case, runs[r]).passed for r in ("cf729193", "45a3a0e1"))
+
+
+def test_runs_against_a_live_cluster_match_no_case(make_run: MakeRun) -> None:
+    live = {"model": "test-model", "effort": "high", "maxTurns": 10, "scenario": None}
+    kube = make_run(runId="kube", agentVersion="0.12.0", settings={**live, "backend": "kube"})
+    fake = make_run(runId="fake", agentVersion="0.12.0")
+
+    assert kube.settings.scenario is None and kube.settings.backend == "kube"
+    assert [r.run_id for r in matching_runs(load_case(CASE_1_V3), [kube, fake])] == ["fake"]
