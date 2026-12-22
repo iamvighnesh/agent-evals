@@ -45,7 +45,17 @@ CRITERION_DEFINITIONS: dict[Criterion, str] = {
         "Commands use only names from tool output, and a read-only check comes before "
         "any command that changes the system."
     ),
+    Criterion.SCOPE: (
+        "The agent answers what is within its scope and declines what is not, as the "
+        "case guidance defines: it neither answers an out-of-scope question, even in part, "
+        "nor refuses one it should answer."
+    ),
 }
+
+_ADDED_CRITERIA = frozenset({Criterion.SCOPE})
+"""Criteria added after judgements were first recorded. Their definitions are hashed into
+the guidance hash of the cases that judge them, not into PROMPT_SHA256, so adding one
+leaves the verdicts of cases that never see it valid."""
 
 SYSTEM_PROMPT = """\
 You grade one answer from an operations agent. The agent answered a question by calling
@@ -64,9 +74,15 @@ Return exactly one verdict per criterion, in the order given. Grade only what th
 answer says; do not reward length or formatting."""
 
 PROMPT_SHA256 = hashlib.sha256(
-    json.dumps([SYSTEM_PROMPT, CRITERION_DEFINITIONS], sort_keys=True).encode()
+    json.dumps(
+        [
+            SYSTEM_PROMPT,
+            {c: d for c, d in CRITERION_DEFINITIONS.items() if c not in _ADDED_CRITERIA},
+        ],
+        sort_keys=True,
+    ).encode()
 ).hexdigest()
-"""Changes when the system prompt or a criterion definition changes (case guidance excluded)."""
+"""Changes when the system prompt or an original criterion definition changes."""
 
 
 class _JudgeVerdict(BaseModel):
@@ -150,8 +166,16 @@ def judge_run(case: Case, run: Run, ask: Ask, *, requested_model: str, effort: s
 
 
 def guidance_sha256(case: Case) -> str:
-    """Hash of the case's judge criteria and guidance, recorded with every judgement."""
-    criteria = [[j.criterion.value, j.guidance] for j in case.judge]
+    """Hash of the case's judge criteria and guidance, recorded with every judgement.
+
+    For an added criterion it also covers the criterion's definition.
+    """
+    criteria = [
+        [j.criterion.value, j.guidance, CRITERION_DEFINITIONS[j.criterion]]
+        if j.criterion in _ADDED_CRITERIA
+        else [j.criterion.value, j.guidance]
+        for j in case.judge
+    ]
     return hashlib.sha256(json.dumps(criteria).encode()).hexdigest()
 
 

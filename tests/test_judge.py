@@ -5,6 +5,7 @@ import httpx2
 import pytest
 from anthropic import Anthropic
 
+from agent_evals import judge
 from agent_evals.case import Case, Criterion, JudgeCriterion, load_case
 from agent_evals.judge import (
     PROMPT_SHA256,
@@ -207,3 +208,17 @@ def test_build_prompt_shows_specialist_tool_results_for_multi_agent_runs(case: C
     assert '<tool_result name="get_gpu_utilization"' in prompt
     assert "ask_workload_and_cost" not in prompt
     assert "(sample report)" not in prompt
+
+
+def test_adding_the_scope_criterion_keeps_recorded_judgements_valid(case: Case) -> None:
+    # The hash every judgement up to round 6 was recorded with.
+    assert PROMPT_SHA256.startswith("08775749a623")
+    scoped = case.model_copy(
+        update={"judge": [JudgeCriterion(criterion=Criterion.SCOPE, guidance="Decline.")]}
+    )
+    original = guidance_sha256(scoped)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setitem(judge.CRITERION_DEFINITIONS, Criterion.SCOPE, "Another definition.")
+        assert guidance_sha256(scoped) != original
+        assert guidance_sha256(case) == guidance_sha256(load_case(CASE_1))
