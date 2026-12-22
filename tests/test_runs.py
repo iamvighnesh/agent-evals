@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -77,3 +78,22 @@ def test_schema_2_multi_mode_grounds_on_specialist_tool_results_only() -> None:
     assert "(sample report)" not in run.tool_output
     final = run.messages[-1]
     assert isinstance(final, AssistantTurn) and run.answer == final.text
+
+
+def test_load_runs_reads_live_cluster_runs_without_a_scenario(tmp_path: Path) -> None:
+    record = json.loads(CASE_1_RUNS.read_text(encoding="utf-8").splitlines()[-1])
+    record["settings"] = {
+        "model": "claude-opus-5-5",
+        "effort": "high",
+        "promptCache": True,
+        "backend": "clusters-file",
+        "scenario": None,
+        "clusterName": None,
+        "clusters": ["research-eastus"],
+        "maxTurns": 10,
+    }
+    path = tmp_path / "runs.jsonl"
+    path.write_text(json.dumps(record) + "\n", encoding="utf-8")
+
+    [run] = load_runs(path)
+    assert (run.settings.scenario, run.settings.backend) == (None, "clusters-file")

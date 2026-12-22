@@ -5,6 +5,9 @@ orchestrator's: its tool calls delegate to specialists and its tool results are 
 reports. The MCP tool calls and results live in `subagents[].messages`.
 
 Unknown fields are ignored, so the agent can add fields without breaking grading.
+Runs against a live cluster (`backend` kube or clusters-file, agent 0.7.0 and later)
+record no scenario; they load, but match no golden case, since every case fixes a
+scenario.
 Any other schemaVersion is rejected.
 """
 
@@ -21,7 +24,8 @@ class _Record(BaseModel):
 class RunSettings(_Record):
     model: str
     effort: str
-    scenario: str
+    scenario: str | None = None
+    backend: str | None = None
     max_turns: int = Field(alias="maxTurns")
 
 
