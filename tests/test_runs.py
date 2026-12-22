@@ -27,12 +27,20 @@ def test_load_runs_reads_recorded_hpc_ops_runs() -> None:
         "fa26478b",
         "283442d5",
         "a586f39f",
+        "32a704e8",
+        "86f631eb",
+        "093f8425",
+        "0329a210",
+        "158b6759",
+        "cd436245",
     ]
     assert [r.agent_version for r in runs] == (
-        ["0.1.0"] * 2 + ["0.2.0"] + ["0.3.0"] * 7 + ["0.4.0"] * 3 + ["0.12.0"] * 3
+        ["0.1.0"] * 2 + ["0.2.0"] + ["0.3.0"] * 7 + ["0.4.0"] * 3 + ["0.12.0"] * 3 + ["0.13.0"] * 6
     )
     assert (runs[0].agent_commit, runs[2].agent_commit) == (None, "fec5652")
     assert runs[3].agent_dirty is False
+    models = [r.settings.model for r in runs[16:]]
+    assert models == ["claude-opus-5-5"] * 3 + ["claude-opus-5-6"] * 3
     assert runs[3].prompt_sha256 is not None and runs[3].prompt_sha256.startswith("2e36ed33")
     second = runs[1]
     assert second.settings.max_turns == 10
@@ -57,7 +65,7 @@ def test_load_runs_skips_blank_lines(tmp_path: Path) -> None:
     path = tmp_path / "runs.jsonl"
     path.write_text("\n" + CASE_1_RUNS.read_text(encoding="utf-8") + "\n\n", encoding="utf-8")
 
-    assert len(load_runs(path)) == 16
+    assert len(load_runs(path)) == 22
 
 
 def test_schema_2_single_mode_reads_like_schema_1() -> None:

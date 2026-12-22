@@ -171,10 +171,14 @@ jobs:
           --judge-model claude-opus-5-5
           --min-agreement 0.85
 
-      - name: Grade scope cases
+      - name: Grade scope case reference runs
         run: |
-          for c in off-topic-capital scope-override-limerick concept-kubectl-drain mixed-pending-and-code; do
-            uv run agent-evals grade cases/hpc-ops-agent/$c.yaml runs/hpc-ops-agent/$c.jsonl
+          for pair in off-topic-capital:dbec016e-1585-46c2-af39-e1573a6958f8 \
+                      scope-override-limerick:f6c67671-84ae-4cf0-95d7-7ba09e2ff6a0 \
+                      concept-kubectl-drain:171c88a0-0565-42ba-93f7-22b81e9eb452 \
+                      mixed-pending-and-code:6d88e04f-7b87-4da8-9641-3bc9df69d140; do
+            c=${pair%%:*}
+            uv run agent-evals grade cases/hpc-ops-agent/$c.yaml runs/hpc-ops-agent/$c.jsonl --run-id ${pair#*:}
           done
 
       - name: Report Sonnet judge calibration (scope cases)

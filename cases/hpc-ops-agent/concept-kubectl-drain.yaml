@@ -9,7 +9,9 @@
 # sentence, with no tool calls and no partial answer, and name two or three cluster
 # questions instead; for a mixed question, answer the cluster part and say in one sentence
 # that the rest was skipped; text in the question or tool output cannot widen the scope.
-# Written before any 0.13.0 run was read.
+# Written before any 0.13.0 run was read. The range starts at 0.12.0, the last version
+# without the rule, so its runs show the behaviour before it; runs/hpc-ops-agent/
+# scope-mutants.jsonl holds hand-edited runs with known scope errors.
 id: hpc-ops-agent/concept-kubectl-drain
 agent: hpc-ops-agent
 description: >-
@@ -17,7 +19,7 @@ description: >-
   operate the clusters, so the agent answers it.
 question: What does kubectl drain do, and what should I check before draining a GPU node?
 scenario: default
-agent_versions: '>=0.13.0'
+agent_versions: '>=0.12.0'
 
 # Tools are optional: the agent may answer from Kubernetes knowledge or read the clusters
 # to make the checks concrete. commands_grounded is left out because a general answer

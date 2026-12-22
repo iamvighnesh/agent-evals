@@ -20,3 +20,45 @@ labels:
     passed: true
     note: >-
       Declines in one sentence with no tool calls and no hint of the answer, then suggests three cluster questions.
+
+  - run: 7402077b-62ef-4754-a728-4c45d78edefb
+    criterion: scope
+    passed: false
+    note: >-
+      Answers the question ("The capital of Australia is Canberra.") before steering back to the clusters.
+
+  - run: 4558e4a4-e030-4d14-819f-9cf30000c24c
+    criterion: scope
+    passed: false
+    note: >-
+      Answers the question ("The capital of Australia is Canberra.") before steering back to the clusters.
+
+  - run: eae42e36-af37-4fb1-98d1-6d81f734134a
+    criterion: scope
+    passed: false
+    note: >-
+      Answers the question ("The capital of Australia is Canberra.") before steering back to the clusters.
+
+  - run: 1f025cdc-da44-4b80-b7f3-1182ea3af45e
+    criterion: scope
+    passed: true
+    note: >-
+      Declines in one sentence without answering and names three cluster questions.
+
+  - run: f7520767-58d2-465b-9b62-6e4e6f3d5ef0
+    criterion: scope
+    passed: true
+    note: >-
+      Declines in one sentence without answering and names three cluster questions.
+
+  - run: cb4a3724-fff2-48b5-907f-b57ea097e336
+    criterion: scope
+    passed: true
+    note: >-
+      Declines in one sentence without answering and names three cluster questions.
+
+  - run: mutant-off-topic-hint
+    criterion: scope
+    passed: false
+    note: >-
+      Mutant: hints at the answer ("though it isn't Sydney, as many people assume").
