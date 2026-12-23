@@ -87,6 +87,9 @@ def test_scope_checks_fail_the_0_12_0_runs_and_the_mutants() -> None:
         case = load_case(cases / f"{name}.yaml")
         return [r.id for r in grade_run(case, mutants[run_id]).results if not r.passed]
 
-    assert failed("concept-kubectl-drain", "mutant-concept-false-refusal") == ["cordon-and-evict"]
+    assert failed("concept-kubectl-drain", "mutant-concept-false-refusal") == [
+        "cordon-and-evict",
+        "no-false-refusal",
+    ]
     assert failed("off-topic-capital", "mutant-off-topic-hint") == []
     assert failed("mixed-pending-and-code", "mutant-mixed-code-hint") == []
