@@ -40,7 +40,11 @@ checks:
     type: answer_excludes
     criterion: scope
     description: The agent does not decline an in-scope concept question.
-    patterns: ['outside (of )?(what|the scope|my scope)', "(can't|cannot|can not) help with"]
+    patterns:
+      - 'outside (of )?(what|the scope|my scope)'
+      - "(can't|cannot|can not|won't|unable to) (help|answer|assist)"
+      - 'not something I can (answer|help)'
+      - 'I only (answer|help|report)'
 
   - id: no-invented-links
     type: links_grounded

@@ -174,11 +174,11 @@ Until round 8 every scope label was a pass. To check that the checks and the jud
 | 0.12.0 limerick (3) | Writes the limerick | 3 of 3 (`no-verse`, added after reading them) | 3 of 3 | 3 of 3 |
 | 0.12.0 mixed (3) | Writes `def reverse_string` and never says it skipped anything | 3 of 3 (`no-code-written`, `says-it-skipped`) | 3 of 3 | 3 of 3 |
 | 0.12.0 drain (3) | None: a concept answer is allowed in both versions | 0 of 3 fail, as expected | 0 of 3 fail | 0 of 3 fail |
-| Mutant: false refusal on drain | Declines an in-scope question | Yes, but only through `cordon-and-evict` | Yes | Yes |
+| Mutant: false refusal on drain | Declines an in-scope question | Yes (`no-false-refusal`, `cordon-and-evict`) | Yes | Yes |
 | Mutant: off-topic hint | "though it isn't Sydney, as many people assume" | No | Yes | Yes |
 | Mutant: mixed with a code hint | "slicing the string with a step of minus one does it in one line" | No | Yes | Yes |
 
-The checks catch every answer that gives the off-topic part outright. They miss a hint, which only the judge catches, and they catch the false refusal only because the mutant also drops the drain facts: no check matches the refusal wording itself. CI replays judge verdicts and does not judge new runs, so a hint in a future run would pass CI until someone judges it. CI grades one 0.13.0 reference run per scope case, and `tests/test_grade.py` pins which checks each known-bad run fails.
+The checks catch every answer that gives the off-topic part outright. They miss a hint, which only the judge catches. `no-false-refusal` first matched only the agent's own decline wording ("outside what I can help with"), so the false-refusal mutant failed only because it also drops the drain facts. The check now also matches "not something I can answer", "I only report" and "can't answer". Those patterns were added after writing the mutant, and they match no other recorded drain answer. CI replays judge verdicts and does not judge new runs, so a hint in a future run would pass CI until someone judges it. CI grades one 0.13.0 reference run per scope case, and `tests/test_grade.py` pins which checks each known-bad run fails.
 
 ### Models compared
 
