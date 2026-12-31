@@ -1,8 +1,8 @@
-# Hand labels for golden case 2 (agent 0.2.0 and later). These runs were read before the
+# Labels for golden case 2 (agent 0.2.0 and later). These runs were read before the
 # judge guidance was written, so they are not held out; a fresh batch should be labelled
 # blind before the calibration is trusted.
 case: hpc-ops-agent/gpu-waste
-labeler: Vighneshwar
+labeler: Claude (drafted), Vighneshwar (approved)
 labels:
   - run: 0f741fcc-03df-461c-b746-cc256b7d9e45
     criterion: accuracy

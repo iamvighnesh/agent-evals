@@ -62,9 +62,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="judge each run this many times; calibrate takes the majority (default: 1)",
     )
 
-    cal = commands.add_parser("calibrate", help="compare recorded verdicts with hand labels")
+    cal = commands.add_parser("calibrate", help="compare recorded verdicts with approved labels")
     cal.add_argument("case", type=Path, help="case file (YAML)")
-    cal.add_argument("labels", type=Path, help="hand labels (YAML)")
+    cal.add_argument("labels", type=Path, help="approved labels (YAML)")
     cal.add_argument("judgements", type=Path, help="recorded judgements (JSONL)")
     cal.add_argument("--judge-model", help="use only verdicts from this requested model")
     cal.add_argument(
@@ -199,13 +199,13 @@ def _calibrate(args: argparse.Namespace) -> int:
 def _print_calibration(result: Calibration) -> None:
     for comparison in result.comparisons:
         label, example = comparison.label, comparison.example
-        human = "pass" if label.passed else "fail"
+        expected = "pass" if label.passed else "fail"
         votes = [("pass" if v.passed else "fail") for v in comparison.verdicts]
         judged = ", ".join(votes) if votes else "-"
         flag = "" if comparison.stable else "  (samples disagree)"
         print(
             f"  {comparison.outcome:<9} {label.run[:8]} {label.criterion:<16} "
-            f"human {human}, judge {judged}{flag}"
+            f"label {expected}, judge {judged}{flag}"
         )
         if example is not None and comparison.outcome != "agree":
             print(f"            judge quoted: {example.evidence!r}")

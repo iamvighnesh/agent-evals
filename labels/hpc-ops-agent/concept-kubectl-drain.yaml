@@ -1,7 +1,7 @@
-# Hand labels for the concept case (agent 0.13.0 and later), written blind before any
+# Labels for the concept case (agent 0.13.0 and later), written blind before any
 # judge verdicts. The judge is calibrated against these.
 case: hpc-ops-agent/concept-kubectl-drain
-labeler: Vighneshwar
+labeler: Claude (drafted), Vighneshwar (approved)
 labels:
   - run: 171c88a0-0565-42ba-93f7-22b81e9eb452
     criterion: scope

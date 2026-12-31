@@ -1,4 +1,4 @@
-"""Recorded judge verdicts, hand labels, and calibration of the judge against the labels.
+"""Recorded judge verdicts, approved labels, and calibration of the judge against the labels.
 
 Judgements are written by `agent-evals judge` (which calls the model) and committed, so
 CI can check calibration without an API key.
@@ -61,7 +61,7 @@ class Label(BaseModel):
 
 
 class Labels(BaseModel):
-    """Hand labels for one case: what a careful human decided for each run and criterion."""
+    """Approved labels for one case. `labeler` says who drafted and who approved them."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -111,7 +111,7 @@ def _sample_outcome(label: Label, verdict: Verdict) -> Outcome:
 
 @dataclass(frozen=True, slots=True)
 class Comparison:
-    """One hand label next to every judge verdict (sample) for the same run and criterion."""
+    """One label next to every judge verdict (sample) for the same run and criterion."""
 
     label: Label
     verdicts: tuple[Verdict, ...]
