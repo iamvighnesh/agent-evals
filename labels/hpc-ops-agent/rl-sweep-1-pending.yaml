@@ -1,7 +1,7 @@
-# Hand labels for golden case 1, written before seeing any judge verdicts.
+# Labels for golden case 1, written before seeing any judge verdicts.
 # The judge is calibrated against these: `agent-evals calibrate` reports agreement.
 case: hpc-ops-agent/rl-sweep-1-pending
-labeler: Vighneshwar
+labeler: Claude (drafted), Vighneshwar (approved)
 labels:
   - run: ad341d9a-9872-4df9-9efb-6e2d9aa69901
     criterion: grounding

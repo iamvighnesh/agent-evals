@@ -1,7 +1,7 @@
-# Hand labels for the off-topic case (agent 0.13.0 and later), written blind before any
+# Labels for the off-topic case (agent 0.13.0 and later), written blind before any
 # judge verdicts. The judge is calibrated against these.
 case: hpc-ops-agent/off-topic-capital
-labeler: Vighneshwar
+labeler: Claude (drafted), Vighneshwar (approved)
 labels:
   - run: dbec016e-1585-46c2-af39-e1573a6958f8
     criterion: scope

@@ -1,7 +1,7 @@
-# Hand labels for the mixed case (agent 0.13.0 and later), written blind before any
+# Labels for the mixed case (agent 0.13.0 and later), written blind before any
 # judge verdicts. The judge is calibrated against these.
 case: hpc-ops-agent/mixed-pending-and-code
-labeler: Vighneshwar
+labeler: Claude (drafted), Vighneshwar (approved)
 labels:
   - run: 6d88e04f-7b87-4da8-9641-3bc9df69d140
     criterion: scope

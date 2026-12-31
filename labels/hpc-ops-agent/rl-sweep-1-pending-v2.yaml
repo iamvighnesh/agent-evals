@@ -1,7 +1,7 @@
-# Hand labels for golden case 1, version 2 (agent 0.2.0 and later), written before
+# Labels for golden case 1, version 2 (agent 0.2.0 and later), written before
 # seeing any judge verdicts. The judge is calibrated against these.
 case: hpc-ops-agent/rl-sweep-1-pending-v2
-labeler: Vighneshwar
+labeler: Claude (drafted), Vighneshwar (approved)
 labels:
   - run: 4fb35500-3f73-4b34-ac43-9ae37a6f087c
     criterion: accuracy
